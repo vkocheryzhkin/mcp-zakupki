@@ -94,6 +94,7 @@ pip install "atomno-mcp-zakupki[eis-official]"
 | `MCP_ZAKUPKI_GOSPLAN_KEY` | API-ключ ГосПлан API v2 | <https://wiki.gosplan.info> (sandbox без регистрации: `fz44test.gosplan.info`) |
 | `MCP_ZAKUPKI_NAVODKI_KEY` | API-ключ navodki.ru | <https://navodki.ru> |
 | `MCP_ZAKUPKI_EIS_TOKEN` | Токен ЕИС (через `pmd/auth/welcome`) | <https://zakupki.gov.ru/pmd/auth/welcome> + сертификат Минфина |
+| `MCP_ZAKUPKI_SOLVE_ANUBIS` | Решать PoW-задание Anubis на zakupki.gov.ru | по умолчанию `1` (вкл.) |
 | `MCP_ZAKUPKI_API_KEY` | **Pro hosted** — обязателен для `get_customer_history` / `get_supplier_stats` и будущих AI-тулов | <https://atomno-mcp.ru/pricing#zakupki-pro> |
 | `MCP_ZAKUPKI_LOG_LEVEL` | DEBUG / INFO / WARNING / ERROR / CRITICAL | по умолчанию `INFO` |
 | `MCP_ZAKUPKI_CACHE_DB` | Путь к SQLite-кэшу | каталог данных пользователя (`%LOCALAPPDATA%/atomno/` или `~/.local/share/atomno/`) |
@@ -205,12 +206,43 @@ atomno-mcp-zakupki --transport sse --port 9000
 | Источник | Что отдаёт | Когда используется |
 |---|---|---|
 | **ЕИС, официальный сайт** | Поиск, XML-карточка, карточка организации, реестр недобросовестных | По умолчанию, без ключа |
-| **SOAP ЕИС** (`int.zakupki.gov.ru`) | Машинная выгрузка | Только с токеном после регистрации на портале |
+| **SOAP ЕИС** (`int.zakupki.gov.ru`) | Машинная выгрузка | **В open-клиенте не реализован** — см. «Машинный обмен SOAP» ниже |
 | **DaMIA / ГосПлан / navodki** | Коммерческие API | Только если явно заданы в `MCP_ZAKUPKI_PROVIDERS` и есть ключ |
 
 Цепочка по умолчанию: `MCP_ZAKUPKI_PROVIDERS=eis_public`.
 Если источник не ответил, тулза вернёт типизированную ошибку
 `provider_unavailable` или `not_implemented` — не пустой список.
+
+### Машинный обмен SOAP (ЕИС, `int.zakupki.gov.ru`)
+
+Официальный SOAP-интерфейс ЕИС — это отдельный аккредитованный канал:
+
+| Что | Значение |
+|---|---|
+| Базовый URL | `https://int.zakupki.gov.ru/eis-integration/services` (`MCP_ZAKUPKI_EIS_BASE`) |
+| Учётные данные | Токен ЕИС (`MCP_ZAKUPKI_EIS_TOKEN`) + сертификат Минфина (TLS/mTLS) |
+| Где взять токен | <https://zakupki.gov.ru/pmd/auth/welcome> — после аккредитации заказчика |
+| WSDL | публикуются ЕИС; клиент на `zeep` (`pip install "atomno-mcp-zakupki[eis-official]"`) |
+
+В open-клиенте этот канал **не реализован**: переменные `MCP_ZAKUPKI_EIS_TOKEN`
+и `MCP_ZAKUPKI_EIS_BASE` — заготовки конфигурации, а провайдера `eis_official`
+в цепочке нет. Если указать `MCP_ZAKUPKI_PROVIDERS=eis_official`, сервер
+предупредит «Неизвестный провайдер» и останется без сетевых источников —
+сводки объёмов и статистики поставщика по-прежнему недоступны без
+аккредитованного канала.
+
+### Антибот-защита zakupki.gov.ru (Anubis)
+
+Сайт ЕИС закрыт proof-of-work защитой [Anubis](https://github.com/TecharoHQ/anubis):
+вместо страницы приходит задание, которое считает браузер. Клиент сам решает
+задание (`sha256` от `randomData + nonce`, `difficulty` ведущих нулей) и
+меняет решение на cookie — ровно как это делает штатный браузерный скрипт.
+Без этого парсер ЕИС получал бы вместо данных страницу-задание и падал бы
+с `parse_error` («ЕИС не вернула распознаваемую страницу результатов поиска»).
+
+Отключить можно переменной `MCP_ZAKUPKI_SOLVE_ANUBIS=0` — тогда запросы
+к zakupki.gov.ru будут возвращать `parse_error`, а задание придётся решать
+вручную.
 
 ## Архитектура (вкратце)
 

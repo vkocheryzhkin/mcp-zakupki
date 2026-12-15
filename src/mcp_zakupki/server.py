@@ -565,6 +565,11 @@ def main(argv: list[str] | None = None) -> int:
         ]
         for name, configured in status.items():
             lines.append(f"    {name:<16} {'configured' if configured else 'not configured'}")
+        if cfg.providers.eis_token:
+            lines.append(
+                "  NOTE: MCP_ZAKUPKI_EIS_TOKEN задан, но SOAP-провайдер eis_official "
+                "в open-клиенте не реализован — токен сейчас не даёт рабочего источника."
+            )
         if not cfg.any_network_provider_configured:
             lines.append(
                 "  WARN: ни один источник не настроен — "

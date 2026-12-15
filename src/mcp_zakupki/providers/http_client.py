@@ -29,12 +29,21 @@ from ..errors import (
     RateLimitedError,
 )
 from ..ru_ca import ssl_context_with_mintcifry
+from . import anubis
 
 logger = logging.getLogger(__name__)
 
 
 class TransientUpstreamError(Exception):
     """Маркер «можно повторить» для tenacity (5xx, 429, сетевые ошибки)."""
+
+
+def _origin_of(url: httpx.URL) -> str:
+    """Корень URL вида `https://zakupki.gov.ru` (httpx отдаёт netloc байтами)."""
+    origin = f"{url.scheme}://{url.host}"
+    if url.port and url.port not in {80, 443}:
+        origin = f"{origin}:{url.port}"
+    return origin
 
 
 class HttpAdapter:
@@ -137,6 +146,28 @@ class HttpAdapter:
             raise TransientUpstreamError(
                 f"{provider_name}: {response.status_code} for {method} {url}"
             )
+
+        if self._config.solve_anubis and anubis.looks_like_challenge(response):
+            # zakupki.gov.ru закрыт proof-of-work защитой Anubis: вместо данных
+            # приходит страница-задание. Считаем PoW, получаем cookie и повторяем.
+            challenge = anubis.parse_challenge(response.text)
+            origin = _origin_of(response.url)
+            if challenge is not None and await anubis.solve_and_authenticate(
+                client, challenge, origin=origin
+            ):
+                try:
+                    response = await client.request(
+                        method,
+                        url,
+                        params=params,
+                        headers=headers,
+                        json=json_body,
+                        data=data,
+                    )
+                except (httpx.NetworkError, httpx.TimeoutException) as exc:
+                    logger.warning("%s: network error %s — retry possible", provider_name, exc)
+                    raise TransientUpstreamError(str(exc)) from exc
+
         if response.status_code == 429:
             raise RateLimitedError(
                 f"{provider_name} вернул 429 (rate limited) на {method} {url}.",

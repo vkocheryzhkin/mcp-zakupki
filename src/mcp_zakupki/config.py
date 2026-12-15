@@ -69,6 +69,7 @@ class AppConfig:
     log_level: str = "INFO"
     allow_html_scraping: bool = False
     byok_daily_limit: int = DEFAULT_BYOK_DAILY_LIMIT
+    solve_anubis: bool = True
     extra: dict[str, str] = field(default_factory=dict)
 
     @property
@@ -140,6 +141,7 @@ class AppConfig:
             log_level=e.get("MCP_ZAKUPKI_LOG_LEVEL", "INFO"),
             allow_html_scraping=allow_html,
             byok_daily_limit=byok_limit,
+            solve_anubis=_truthy(e.get("MCP_ZAKUPKI_SOLVE_ANUBIS", "1")),
         )
 
     def provider_status(self) -> dict[str, bool]:
@@ -150,7 +152,9 @@ class AppConfig:
             "damia": bool(p.damia_key),
             "gosplan": bool(p.gosplan_key),
             "navodki": bool(p.navodki_key),
-            "eis_official": bool(p.eis_token),
+            # SOAP-провайдер `eis_official` в open-клиенте не реализован —
+            # токен из pmd/auth/welcome сейчас не даёт рабочего источника.
+            "eis_official": False,
             "atomno_hosted": self.hosted_mode_enabled,
         }
 

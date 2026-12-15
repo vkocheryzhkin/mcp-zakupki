@@ -61,6 +61,13 @@ _PRICE_RE = re.compile(
     re.IGNORECASE,
 )
 _INN_RE = re.compile(r"\b(\d{10}|\d{12})\b")
+# Подписи блока с заказчиком в реестре ЕИС — по убыванию приоритета.
+# Для «Запроса котировок» заказчиком выступает организация, осуществляющая
+# размещение; когда есть оба блока, важнее «Заказчик».
+_CUSTOMER_LABELS = (
+    ("заказчик", "заказчики"),
+    ("организация, осуществляющая размещение",),
+)
 _HTML_HEADERS = {
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "ru-RU,ru;q=0.9",
@@ -427,18 +434,23 @@ def _parse_search_cards(tree: HTMLParser) -> list[Tender]:
 
 
 def _customer_from_card(block: Node) -> Customer:
-    for row in block.css(".registry-entry__body-block"):
-        if _first_text(row, ".registry-entry__body-title") not in {"Заказчик", "Заказчики"}:
-            continue
-        link = row.css_first(".registry-entry__body-href a")
-        name = _first_text(row, ".registry-entry__body-href") or _first_text(row, ".registry-entry__body-value")
-        href = link.attributes.get("href", "") if link else ""
-        params = parse_qs(urlsplit(href).query)
-        return Customer(
-            inn=params.get("inn", [""])[0],
-            ogrn=params.get("ogrn", [None])[0],
-            short_name=name or "—",
-        )
+    rows = block.css(".registry-entry__body-block")
+    for labels in _CUSTOMER_LABELS:
+        for row in rows:
+            label = _collapse(_first_text(row, ".registry-entry__body-title") or "").lower()
+            if label not in labels:
+                continue
+            link = row.css_first(".registry-entry__body-href a")
+            name = _first_text(row, ".registry-entry__body-href") or _first_text(
+                row, ".registry-entry__body-value"
+            )
+            href = link.attributes.get("href", "") if link else ""
+            params = parse_qs(urlsplit(href).query)
+            return Customer(
+                inn=params.get("inn", [""])[0],
+                ogrn=params.get("ogrn", [None])[0],
+                short_name=name or "—",
+            )
     return Customer(inn="", short_name="—")
 
 
