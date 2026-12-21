@@ -16,6 +16,10 @@ Russian public procurement search for AI agents.
 Сервер сходит в выбранный источник
 данных, нормализует ответ и вернёт LLM готовую структуру.
 
+> **Документация:** [docs/](docs/) — источники данных, машинный обмен ЕИС
+> (SOAP), версии схем. **Для агентов:** [AGENTS.md](AGENTS.md) — как
+> устроен репозиторий, что можно менять и как проверять правки.
+
 ## Зачем
 
 | Боль | Сейчас | С `atomno-mcp-zakupki` |
@@ -30,6 +34,7 @@ Russian public procurement search for AI agents.
 |---|---|
 | `search_tenders` | Поиск закупок на официальном сайте `zakupki.gov.ru`. Ключ не нужен. |
 | `get_tender` | Карточка закупки по реестровому номеру (официальная XML-печатная форма). |
+| `get_contracts` | Контракты (44-ФЗ) и договоры закупки (223-ФЗ) из реестров ЕИС — по ИНН заказчика или реестровому номеру. |
 | `lookup_okpd2` | Поиск кода ОКПД2 / КТРУ по тексту (локальный справочник, без сети). |
 | `get_customer_history` | Карточка заказчика по ИНН и статус в реестре недобросовестных. Сводку объёмов сайт не считает. |
 | `get_supplier_stats` | Сводка по поставщику. Без токена машинного обмена ЕИС недоступна — тулза вернёт отказ, не нули. |
@@ -93,10 +98,14 @@ pip install "atomno-mcp-zakupki[eis-official]"
 | `MCP_ZAKUPKI_DAMIA_KEY` | API-ключ DaMIA API-Закупки | <https://damia.ru/apizakupki> (free-тариф «Старт» ≈ 100 запросов/мес) |
 | `MCP_ZAKUPKI_GOSPLAN_KEY` | API-ключ ГосПлан API v2 | <https://wiki.gosplan.info> (sandbox без регистрации: `fz44test.gosplan.info`) |
 | `MCP_ZAKUPKI_NAVODKI_KEY` | API-ключ navodki.ru | <https://navodki.ru> |
-| `MCP_ZAKUPKI_EIS_TOKEN` | Токен ЕИС (через `pmd/auth/welcome`) | <https://zakupki.gov.ru/pmd/auth/welcome> + сертификат Минфина |
+| `MCP_ZAKUPKI_EIS_TOKEN` | Токен сервисов отдачи информации ЕИС (личный кабинет) | <https://zakupki.gov.ru/pmd/auth/welcome> |
+| `MCP_ZAKUPKI_EIS_CHANNEL` | `token` (по умолчанию) или `system` | — |
+| `MCP_ZAKUPKI_EIS_SENDER` | Код системы отправителя (нужен каналу `system`) | «Перечень информационных систем» ЕИС |
+| `MCP_ZAKUPKI_EIS_CERT` | Клиентский сертификат (нужен каналу `system`) | Казначейство РФ |
 | `MCP_ZAKUPKI_SOLVE_ANUBIS` | Решать PoW-задание Anubis на zakupki.gov.ru | по умолчанию `1` (вкл.) |
 | `MCP_ZAKUPKI_API_KEY` | **Pro hosted** — обязателен для `get_customer_history` / `get_supplier_stats` и будущих AI-тулов | <https://atomno-mcp.ru/pricing#zakupki-pro> |
 | `MCP_ZAKUPKI_LOG_LEVEL` | DEBUG / INFO / WARNING / ERROR / CRITICAL | по умолчанию `INFO` |
+| `MCP_ZAKUPKI_BYOK_DAILY_LIMIT` | Дневной лимит запросов без ключа Atomno. `0` — без лимита (по умолчанию) | — |
 | `MCP_ZAKUPKI_CACHE_DB` | Путь к SQLite-кэшу | каталог данных пользователя (`%LOCALAPPDATA%/atomno/` или `~/.local/share/atomno/`) |
 | `MCP_ZAKUPKI_PROVIDERS` | Цепочка источников | по умолчанию `eis_public` |
 | `MCP_ZAKUPKI_RPS` | Лимит запросов в минуту | по умолчанию `30` |
@@ -194,6 +203,7 @@ atomno-mcp-zakupki --transport http --host 127.0.0.1 --port 8765
 atomno-mcp-zakupki --help
 atomno-mcp-zakupki --version
 atomno-mcp-zakupki --check-config
+atomno-mcp-zakupki --providers eis_official,eis_public
 atomno-mcp-zakupki --log-level DEBUG
 atomno-mcp-zakupki --transport http --host 127.0.0.1 --port 8765
 atomno-mcp-zakupki --transport sse --port 9000
@@ -206,30 +216,40 @@ atomno-mcp-zakupki --transport sse --port 9000
 | Источник | Что отдаёт | Когда используется |
 |---|---|---|
 | **ЕИС, официальный сайт** | Поиск, XML-карточка, карточка организации, реестр недобросовестных | По умолчанию, без ключа |
-| **SOAP ЕИС** (`int.zakupki.gov.ru`) | Машинная выгрузка | **В open-клиенте не реализован** — см. «Машинный обмен SOAP» ниже |
+| **SOAP ЕИС** (`int.zakupki.gov.ru`) | Машинный обмен: извещения, контракты, сводка по объёмам | С токеном сервисов отдачи информации ЕИС |
 | **DaMIA / ГосПлан / navodki** | Коммерческие API | Только если явно заданы в `MCP_ZAKUPKI_PROVIDERS` и есть ключ |
 
 Цепочка по умолчанию: `MCP_ZAKUPKI_PROVIDERS=eis_public`.
 Если источник не ответил, тулза вернёт типизированную ошибку
 `provider_unavailable` или `not_implemented` — не пустой список.
 
-### Машинный обмен SOAP (ЕИС, `int.zakupki.gov.ru`)
+Подробнее о каждом источнике — [docs/providers.md](docs/providers.md).
 
-Официальный SOAP-интерфейс ЕИС — это отдельный аккредитованный канал:
+### Машинный обмен SOAP (ЕИС)
 
-| Что | Значение |
-|---|---|
-| Базовый URL | `https://int.zakupki.gov.ru/eis-integration/services` (`MCP_ZAKUPKI_EIS_BASE`) |
-| Учётные данные | Токен ЕИС (`MCP_ZAKUPKI_EIS_TOKEN`) + сертификат Минфина (TLS/mTLS) |
-| Где взять токен | <https://zakupki.gov.ru/pmd/auth/welcome> — после аккредитации заказчика |
-| WSDL | публикуются ЕИС; клиент на `zeep` (`pip install "atomno-mcp-zakupki[eis-official]"`) |
+Официальный SOAP-интерфейс ЕИС — аккредитованный канал машинного обмена.
+В open-клиенте он реализован как провайдер `eis_official` в двух каналах:
 
-В open-клиенте этот канал **не реализован**: переменные `MCP_ZAKUPKI_EIS_TOKEN`
-и `MCP_ZAKUPKI_EIS_BASE` — заготовки конфигурации, а провайдера `eis_official`
-в цепочке нет. Если указать `MCP_ZAKUPKI_PROVIDERS=eis_official`, сервер
-предупредит «Неизвестный провайдер» и останется без сетевых источников —
-сводки объёмов и статистики поставщика по-прежнему недоступны без
-аккредитованного канала.
+| Канал | Сервис | Доступ | Схемы |
+|---|---|---|---|
+| `token` (по умолчанию) | `getDocsIP` | текстовый токен сервисов отдачи информации ЕИС | ЕИС **17.0 итерация 2**, 223-ФЗ **16.3** |
+| `system` | `getDocsMIS` | клиентский сертификат Минфина + код системы отправителя | те же |
+
+```bash
+pip install "atomno-mcp-zakupki[eis-official]"
+MCP_ZAKUPKI_PROVIDERS=eis_public,eis_official
+MCP_ZAKUPKI_EIS_TOKEN=...        # токен сервисов отдачи информации ЕИС
+```
+
+**Для чтения данных сертификат не нужен** — каналу `token` достаточно
+текстового токена (не USB-токен ЭП и не сертификат для подписания).
+
+Канал `token` отбирает документы по региону заказчика и дате размещения,
+а ключевые слова и прочие фильтры применяет локально; канал `system` умеет
+отбор по ИНН, ИКЗ, КБК и ОКПД2 и считает сводку по реестру контрактов.
+
+Методы сервиса, соответствие тулзам и ограничения — в
+[docs/eis_official.md](docs/eis_official.md).
 
 ### Антибот-защита zakupki.gov.ru (Anubis)
 
@@ -272,6 +292,81 @@ pip install -e ".[dev]"
 pytest -v --cov=src/mcp_zakupki
 ruff check src tests
 ```
+
+### Запуск из исходников, без установки пакета
+
+`run.py` подкладывает `src/` в `sys.path` и запускает сервер — установка
+самого пакета не нужна:
+
+```bash
+python run.py                      # stdio — для MCP-клиента
+python run.py --check-config       # что настроено
+python run.py --transport http --host 127.0.0.1 --port 8765
+```
+
+Нужны только сторонние зависимости:
+
+```bash
+pip install fastmcp httpx pydantic selectolax aiosqlite tenacity
+pip install zeep lxml               # если нужен провайдер eis_official
+```
+
+То же самое через `PYTHONPATH`:
+
+```bash
+PYTHONPATH=src python -m mcp_zakupki.server
+```
+
+> **Осторожно:** если в окружении стоит обычная (не editable) установка
+> `atomno-mcp-zakupki`, она может перекрыть исходники — сервер запустится
+> на старой копии. `run.py` и `PYTHONPATH=src` этому не подвержены;
+> `pip install -e .` — тоже.
+
+Подключить такой запуск к MCP-клиенту:
+
+```json
+{
+  "mcpServers": {
+    "zakupki": {
+      "command": "python",
+      "args": ["C:\\path\\to\\mcp-zakupki\\run.py"]
+    }
+  }
+}
+```
+
+### Файл `.env`
+
+При старте сервера читается `.env` — из текущего каталога или из корня
+репозитория (путь можно задать явно через `MCP_ZAKUPKI_ENV_FILE`).
+Переменные из окружения имеют приоритет: файл их **не** перезаписывает.
+
+```bash
+MCP_ZAKUPKI_PROVIDERS=eis_public,eis_official
+MCP_ZAKUPKI_EIS_TOKEN=...
+MCP_ZAKUPKI_EIS_SENDER=...
+```
+
+### Выбор источника данных
+
+Цепочка провайдеров задаётся переменной `MCP_ZAKUPKI_PROVIDERS` или
+флагом `--providers` (флаг перекрывает переменную):
+
+```bash
+python run.py --providers eis_official,eis_public
+```
+
+Порядок важен: первый ответивший побеждает, остальные используются как
+fallback. Отдельный вызов можно зафиксировать за источником — у тулзов
+`search_tenders`, `get_tender`, `get_customer_history`, `get_supplier_stats`
+есть аргумент `provider`:
+
+```json
+{ "name": "get_supplier_stats", "arguments": { "inn": "7707083893", "provider": "eis_official" } }
+```
+
+Какие источники настроены — видно в диагностическом тулзе `ping`
+(поля `provider_status` и `configured_providers`) и в `--check-config`.
 
 ## Disclaimer
 

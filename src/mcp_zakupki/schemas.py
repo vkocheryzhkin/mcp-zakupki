@@ -175,9 +175,36 @@ class Tender(BaseModel):
     applications_deadline_date: date | None = None
 
 
+class ContractCard(BaseModel):
+    """Карточка контракта (44-ФЗ) или договора закупки (223-ФЗ).
+
+    Реестры контрактов: 44-ФЗ — `zakupki.gov.ru/epz/contract/search/results.html`,
+    223-ФЗ — `zakupki.gov.ru/epz/contractfz223/search/results.html`.
+    """
+
+    model_config = _BaseConfig
+
+    reg_number: str
+    law_type: LawType
+    contract_number: str | None = None
+    subject: str = ""
+    customer: Customer
+    supplier: str | None = None
+    supplier_inn: str | None = None
+    price_rub: Decimal | None = None
+    currency: str = "RUB"
+    status: str = ""
+    signed_date: date | None = None
+    execution_period: str | None = None
+    published_date: date | None = None
+    updated_date: date | None = None
+    url_eis: str = ""
+    fetched_at: datetime
+    source_provider: str
+
+
 class SearchMeta(BaseModel):
     """Метаданные search-запроса (для отладки)."""
-
     model_config = _BaseConfig
 
     took_ms: int = 0

@@ -25,15 +25,20 @@ import atexit
 import logging
 import os
 import sys
+from dataclasses import replace
 from typing import Annotated, Any
 
 from fastmcp import FastMCP
 from pydantic import Field
 
 from . import __version__
-from .config import DEFAULT_PROVIDER_CHAIN, AppConfig
+from .config import DEFAULT_PROVIDER_CHAIN, AppConfig, normalize_provider_chain
 from .context import ServiceContext
+from .env_file import load_env_file
 from .errors import McpZakupkiError
+from .tools import (
+    get_contracts as _get_contracts_impl,
+)
 from .tools import (
     get_customer_history as _get_customer_history_impl,
 )
@@ -54,6 +59,7 @@ logger = logging.getLogger("mcp_zakupki")
 
 mcp: FastMCP = FastMCP(
     name="atomno-mcp-zakupki",
+    version=__version__,
     instructions=(
         "Сервер для работы с порталом российских госзакупок zakupki.gov.ru "
         "(44-ФЗ, 223-ФЗ, 615-ПП). Open-tools: search_tenders, get_tender, "
@@ -104,12 +110,15 @@ def _err(exc: McpZakupkiError) -> dict[str, Any]:
 async def ping() -> dict[str, Any]:
     """Диагностический тул: убедиться, что сервер запущен и доступен."""
     cfg = AppConfig.from_env()
+    status = cfg.provider_status()
     return {
         "ok": True,
         "service": "atomno-mcp-zakupki",
         "version": __version__,
         "cache_db": str(cfg.cache_db),
         "providers": list(cfg.chain),
+        "provider_status": status,
+        "configured_providers": [name for name, ok in status.items() if ok],
     }
 
 
@@ -234,6 +243,14 @@ async def search_tenders(
             "страницы строкой без ведущих нулей."
         )),
     ] = None,
+    provider: Annotated[
+        str | None,
+        Field(description=(
+            "Источник данных: eis_public (сайт ЕИС), eis_official (машинный обмен "
+            "ЕИС, SOAP), damia, gosplan, navodki. Пусто — обычная цепочка с "
+            "fallback. Имеет смысл при явном сравнении источников."
+        )),
+    ] = None,
 ) -> dict[str, Any]:
     """Найти извещения ЕИС по словам или реестровому номеру, например при поиске закупок на
     поставку бумаги. Для подробной карточки и ссылок на документы по известному номеру
@@ -271,6 +288,7 @@ async def search_tenders(
             applications_deadline_to=applications_deadline_to,
             limit=limit,
             next_page_token=next_page_token,
+            provider=provider,
         )
         return result.model_dump(mode="json")
     except McpZakupkiError as exc:
@@ -299,6 +317,13 @@ async def get_tender(
             "зависит от провайдера."
         )),
     ] = False,
+    provider: Annotated[
+        str | None,
+        Field(description=(
+            "Источник данных: eis_public (сайт ЕИС), eis_official (машинный обмен "
+            "ЕИС, SOAP), damia, gosplan, navodki. Пусто — обычная цепочка с fallback."
+        )),
+    ] = None,
 ) -> dict[str, Any]:
     """Получить карточку одного извещения по реестровому номеру ЕИС. Возвращает предмет
     закупки, заказчика, доступные даты и суммы, ссылку на ЕИС и по запросу ссылки на
@@ -316,8 +341,67 @@ async def get_tender(
             reg_number=reg_number,
             include_documents=include_documents,
             include_protocols=include_protocols,
+            provider=provider,
         )
         return tender.model_dump(mode="json")
+    except McpZakupkiError as exc:
+        return _err(exc)
+
+
+@mcp.tool()
+async def get_contracts(
+    inn: str | None = None,
+    ogrn: str | None = None,
+    reg_number: str | None = None,
+    law_type: Annotated[
+        list[str] | None,
+        Field(description=(
+            "Закон: 44-fz (реестр контрактов) или 223-fz (реестр договоров "
+            "закупки). По умолчанию — оба."
+        )),
+    ] = None,
+    limit: Annotated[
+        int,
+        Field(description="Сколько карточек вернуть (по умолчанию 20, максимум 50)."),
+    ] = 20,
+    provider: Annotated[
+        str | None,
+        Field(description=(
+            "Источник данных: eis_public (публичные реестры ЕИС) или "
+            "eis_official (машинный обмен: отбор по региону и дате)."
+        )),
+    ] = None,
+) -> dict[str, Any]:
+    """Найти заключённые контракты (44-ФЗ) и договоры закупки (223-ФЗ).
+
+    Это отдельные реестры, а не извещения: карточка контракта содержит
+    заказчика, предмет, цену, дату заключения и срок исполнения, а не
+    сроки подачи заявок.
+
+    Args:
+        inn: ИНН заказчика (10 цифр для юр.лица, 12 для ИП).
+        ogrn: ОГРН/ОГРНИП заказчика.
+        reg_number: Реестровый номер контракта или договора.
+        law_type: 44-fz и/или 223-fz (по умолчанию — оба).
+        limit: Сколько карточек вернуть.
+        provider: Источник данных (eis_public, eis_official).
+    """
+    try:
+        ctx = await _get_ctx()
+        cards = await _get_contracts_impl(
+            ctx,
+            inn=inn,
+            ogrn=ogrn,
+            reg_number=reg_number,
+            law_type=law_type,
+            limit=limit,
+            provider=provider,
+        )
+        return {
+            "contracts": [card.model_dump(mode="json") for card in cards],
+            "count": len(cards),
+            "source": cards[0].source_provider if cards else None,
+        }
     except McpZakupkiError as exc:
         return _err(exc)
 
@@ -328,17 +412,26 @@ async def get_customer_history(
     ogrn: str | None = None,
     period_from: str | None = None,
     period_to: str | None = None,
+    provider: Annotated[
+        str | None,
+        Field(description=(
+            "Источник данных: eis_public (сайт ЕИС) или eis_official (машинный "
+            "обмен ЕИС — сводка по контрактам). Пусто — обычная цепочка с fallback."
+        )),
+    ] = None,
 ) -> dict[str, Any]:
     """Карточка заказчика по ИНН или ОГРН с официального сайта ЕИС.
 
     Отдаёт реквизиты и статус в реестре недобросовестных поставщиков.
-    Сводку объёмов сайт без токена машинного обмена не считает.
+    Сводку объёмов сайт без токена машинного обмена не считает — источник
+    eis_official считает её по реестру контрактов.
 
     Args:
         inn: ИНН заказчика (10 цифр для юр.лица, 12 для ИП).
         ogrn: ОГРН/ОГРНИП заказчика.
         period_from: начало периода (YYYY-MM-DD, default 2024-01-01).
         period_to: конец периода (YYYY-MM-DD, default — сегодня).
+        provider: источник данных (eis_public, eis_official, ...).
     """
     try:
         ctx = await _get_ctx()
@@ -348,6 +441,7 @@ async def get_customer_history(
             ogrn=ogrn,
             period_from=period_from,
             period_to=period_to,
+            provider=provider,
         )
         return summary.model_dump(mode="json")
     except McpZakupkiError as exc:
@@ -360,16 +454,25 @@ async def get_supplier_stats(
     ogrn: str | None = None,
     period_from: str | None = None,
     period_to: str | None = None,
+    provider: Annotated[
+        str | None,
+        Field(description=(
+            "Источник данных: eis_official (машинный обмен ЕИС — сводка по "
+            "контрактам) или eis_public. Пусто — обычная цепочка с fallback."
+        )),
+    ] = None,
 ) -> dict[str, Any]:
     """Сводка по поставщику.
 
     На официальном сайте без токена машинного обмена недоступна —
-    вернёт отказ с причиной, не пустые нули.
+    вернёт отказ с причиной, не пустые нули. Источник eis_official считает
+    сводку по реестру контрактов ЕИС.
 
     Args:
         inn: ИНН поставщика.
         ogrn: ОГРН/ОГРНИП поставщика.
         period_from / period_to: период анализа (YYYY-MM-DD).
+        provider: источник данных (eis_official, eis_public, ...).
     """
     try:
         ctx = await _get_ctx()
@@ -379,6 +482,7 @@ async def get_supplier_stats(
             ogrn=ogrn,
             period_from=period_from,
             period_to=period_to,
+            provider=provider,
         )
         return summary.model_dump(mode="json")
     except McpZakupkiError as exc:
@@ -502,6 +606,15 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--providers",
+        default=None,
+        help=(
+            "Цепочка провайдеров через запятую (например eis_official,eis_public). "
+            "Перекрывает MCP_ZAKUPKI_PROVIDERS. Порядок важен: первый ответивший "
+            "побеждает, остальные используются как fallback."
+        ),
+    )
+    parser.add_argument(
         "--check-config",
         action="store_true",
         help=(
@@ -544,6 +657,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = _build_arg_parser()
     args = parser.parse_args(argv)
 
+    # Файл `.env` читается один раз при старте; переменные из окружения
+    # имеют приоритет (файл их не перезаписывает).
+    env_loaded = load_env_file()
+
     try:
         log_level = _resolve_log_level(args.log_level)
     except ValueError as exc:
@@ -551,6 +668,14 @@ def main(argv: list[str] | None = None) -> int:
         return 2  # pragma: no cover - parser.error вызывает SystemExit(2)
 
     cfg = AppConfig.from_env()
+    if args.providers:
+        chain = normalize_provider_chain(
+            [p.strip() for p in args.providers.split(",") if p.strip()]
+        )
+        if not chain:
+            parser.error("--providers: не указано ни одного провайдера")
+            return 2  # pragma: no cover - parser.error вызывает SystemExit(2)
+        cfg = replace(cfg, chain=chain)
 
     if args.check_config:
         status = cfg.provider_status()
@@ -561,15 +686,44 @@ def main(argv: list[str] | None = None) -> int:
             f"  http_timeout:        {cfg.http_timeout_s}s",
             f"  rps:                 {cfg.rps}",
             f"  log_level:           {log_level}",
-            "  providers:",
         ]
+        if env_loaded:
+            lines.append(f"  env_file:            загружено переменных: {len(env_loaded)}")
+        lines.append("  providers:")
         for name, configured in status.items():
             lines.append(f"    {name:<16} {'configured' if configured else 'not configured'}")
+        if cfg.providers.eis_token and not cfg.providers.eis_sender:
+            if cfg.providers.eis_channel == "system":
+                lines.append(
+                    "  NOTE: канал system требует MCP_ZAKUPKI_EIS_SENDER — код "
+                    "системы отправителя. Для доступа по токену физического лица "
+                    "включите канал token: MCP_ZAKUPKI_EIS_CHANNEL=token."
+                )
         if cfg.providers.eis_token:
             lines.append(
-                "  NOTE: MCP_ZAKUPKI_EIS_TOKEN задан, но SOAP-провайдер eis_official "
-                "в open-клиенте не реализован — токен сейчас не даёт рабочего источника."
+                f"  eis_channel:          {cfg.providers.eis_channel}"
+                + (
+                    " (сервис getDocsIP, доступ по токену)"
+                    if cfg.providers.eis_channel == "token"
+                    else " (сервис getDocsMIS, доступ по сертификату)"
+                )
             )
+        if cfg.providers.eis_proxy:
+            lines.append(
+                f"  eis_proxy:            {cfg.providers.eis_proxy} "
+                "(TLS и сертификат предъявляет локальный прокси)"
+            )
+        elif cfg.providers.eis_channel == "system" and (
+            cfg.providers.eis_cert or cfg.providers.eis_token
+        ):
+            from .providers.eis_official.cert import inspect_certificate
+
+            report = inspect_certificate(
+                cfg.providers.eis_cert,
+                key_path=cfg.providers.eis_cert_key,
+                password=cfg.providers.eis_cert_password,
+            )
+            lines.extend(report.as_lines())
         if not cfg.any_network_provider_configured:
             lines.append(
                 "  WARN: ни один источник не настроен — "

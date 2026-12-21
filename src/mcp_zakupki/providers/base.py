@@ -26,7 +26,14 @@ from enum import Flag, auto
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from ..schemas import OrgHistorySummary, SearchResult, Tender, TenderSearchFilter
+    from ..schemas import (
+        ContractCard,
+        LawType,
+        OrgHistorySummary,
+        SearchResult,
+        Tender,
+        TenderSearchFilter,
+    )
 
 
 class ProviderCapability(Flag):
@@ -37,7 +44,18 @@ class ProviderCapability(Flag):
     TENDER_DETAILS = auto()
     CUSTOMER_HISTORY = auto()
     SUPPLIER_STATS = auto()
-    ALL = SEARCH | TENDER_DETAILS | CUSTOMER_HISTORY | SUPPLIER_STATS
+    CONTRACTS = auto()
+    ALL = SEARCH | TENDER_DETAILS | CUSTOMER_HISTORY | SUPPLIER_STATS | CONTRACTS
+
+
+#: Имена всех известных провайдеров (для проверки аргумента `provider`).
+KNOWN_PROVIDERS: tuple[str, ...] = (
+    "eis_public",
+    "eis_official",
+    "damia",
+    "gosplan",
+    "navodki",
+)
 
 
 @dataclass(frozen=True)
@@ -108,6 +126,23 @@ class BaseProvider(ABC):
     ) -> OrgHistorySummary:
         raise NotImplementedError(
             f"Провайдер {self.name!r} не поддерживает get_supplier_stats."
+        )
+
+    async def search_contracts(
+        self,
+        *,
+        inn: str | None = None,
+        ogrn: str | None = None,
+        reg_number: str | None = None,
+        law_type: list[LawType] | None = None,
+        limit: int = 20,
+        region: str | None = None,
+        date_from: str | None = None,
+        date_to: str | None = None,
+    ) -> list[ContractCard]:
+        """Контракты и договоры закупки из реестров ЕИС."""
+        raise NotImplementedError(
+            f"Провайдер {self.name!r} не поддерживает search_contracts."
         )
 
     async def aclose(self) -> None:

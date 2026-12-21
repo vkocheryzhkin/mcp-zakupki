@@ -33,6 +33,7 @@ from ..validators import (
     validate_ogrn,
     validate_okpd2_codes,
     validate_price_range,
+    validate_provider,
     validate_region_code,
 )
 
@@ -60,9 +61,11 @@ async def search_tenders(
     applications_deadline_to: str | None = None,
     limit: int = 20,
     next_page_token: str | None = None,
+    provider: str | None = None,
 ) -> SearchResult:
     started = time.perf_counter()
 
+    provider_n = validate_provider(provider)
     customer_inn_n = validate_inn(customer_inn)
     customer_ogrn_n = validate_ogrn(customer_ogrn)
     okpd2_norm = validate_okpd2_codes(okpd2_codes)
@@ -103,12 +106,19 @@ async def search_tenders(
     )
 
     hosted_mode = ctx.config.hosted_mode_enabled
+    if provider_n and hosted_mode:
+        raise ValidationError(
+            "Аргумент provider неприменим в hosted-режиме: "
+            "запрос уходит в API ATOMNO, а не в локальный источник.",
+            details={"field": "provider", "provider": provider_n},
+        )
     # Прежний общий ключ мог содержать hosted-результат другой учётки.
     # Новое пространство не читает такие записи и не требует удаления базы.
     args_hash = make_args_hash(
         {
             "filter": filter_.model_dump(mode="json"),
             "access_mode": "hosted-search-v3" if hosted_mode else "direct-search-v3",
+            "provider": provider_n,
         }
     )
 
@@ -141,9 +151,13 @@ async def search_tenders(
         else:
             if _uses_paid_byok(ctx):
                 await enforce_byok_if_needed(ctx)
-            result = await ctx.resolver.search_tenders(filter_)
+            result = await ctx.resolver.search_tenders(filter_, provider_name=provider_n)
             if _uses_paid_byok(ctx):
-                await record_byok_usage(ctx.cache, has_atomno_key=False)
+                await record_byok_usage(
+                    ctx.cache,
+                    has_atomno_key=False,
+                    limit=ctx.config.byok_daily_limit,
+                )
     except McpZakupkiError as exc:
         await ctx.cache.write_audit(
             _TOOL_NAME,

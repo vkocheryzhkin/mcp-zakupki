@@ -20,6 +20,7 @@ from selectolax.parser import HTMLParser, Node
 from ..config import AppConfig
 from ..errors import NotFoundError, ParseError, ProviderUnavailableError, ValidationError
 from ..schemas import (
+    ContractCard,
     Customer,
     LawType,
     OrgHistorySummary,
@@ -51,6 +52,9 @@ logger = logging.getLogger(__name__)
 _SEARCH_PATH = "/epz/order/extendedsearch/results.html"
 _ORG_SEARCH_PATH = "/epz/organization/search/results.html"
 _RNP_SEARCH_PATH = "/epz/dishonestsupplier/search/results.html"
+#: Реестр контрактов 44-ФЗ и реестр договоров закупки 223-ФЗ.
+_CONTRACT_SEARCH_PATH = "/epz/contract/search/results.html"
+_CONTRACT223_SEARCH_PATH = "/epz/contractfz223/search/results.html"
 
 _NO_RECORDS_RE = re.compile(
     r"Поиск не дал результатов|noRecords",
@@ -97,7 +101,8 @@ class EisPublicProvider(BaseProvider):
             capabilities=ProviderCapability.SEARCH
             | ProviderCapability.TENDER_DETAILS
             | ProviderCapability.CUSTOMER_HISTORY
-            | ProviderCapability.SUPPLIER_STATS,
+            | ProviderCapability.SUPPLIER_STATS
+            | ProviderCapability.CONTRACTS,
             requires_auth=False,
         )
 
@@ -202,6 +207,57 @@ class EisPublicProvider(BaseProvider):
                 details={"reg_number": summary.reg_number},
             ) from exc
         return parse_notice_xml(text, summary, include_documents=include_documents)
+
+    async def search_contracts(
+        self,
+        *,
+        inn: str | None = None,
+        ogrn: str | None = None,
+        reg_number: str | None = None,
+        law_type: list[LawType] | None = None,
+        limit: int = 20,
+        region: str | None = None,
+        date_from: str | None = None,
+        date_to: str | None = None,
+    ) -> list[ContractCard]:
+        """Поиск контрактов (44-ФЗ) и договоров закупки (223-ФЗ).
+
+        Публичные реестры ЕИС:
+        `epz/contract/search/results.html` (44-ФЗ) и
+        `epz/contractfz223/search/results.html` (223-ФЗ).
+
+        Реестры ищутся по заказчику (ИНН/ОГРН) или реестровому номеру;
+        параметры региона и периода здесь не применяются — они нужны
+        машинному каналу, который отбирает по региону и дате.
+        """
+        ident = inn or ogrn or reg_number
+        if not ident:
+            raise ValidationError(
+                "ЕИС: для поиска контрактов нужен ИНН, ОГРН или реестровый номер.",
+                details={"provider": "eis_public"},
+            )
+        laws = law_type or [LawType.FZ_44, LawType.FZ_223]
+        cards: list[ContractCard] = []
+        for law in laws:
+            if law == LawType.FZ_44:
+                path = _CONTRACT_SEARCH_PATH
+            elif law == LawType.FZ_223:
+                path = _CONTRACT223_SEARCH_PATH
+            else:
+                continue
+            html = await self._http.get_text(
+                f"{_EIS_BASE}{path}",
+                provider_name=self.info.label,
+                params={
+                    "searchString": ident,
+                    "morphology": "on",
+                    "pageNumber": "1",
+                    "recordsPerPage": f"_{max(1, min(50, limit))}",
+                },
+                headers=_HTML_HEADERS,
+            )
+            cards.extend(parse_contracts_html(html, law_type=law))
+        return cards[: max(1, limit)]
 
     async def get_customer_history(
         self,
@@ -431,6 +487,130 @@ def _parse_search_cards(tree: HTMLParser) -> list[Tender]:
             )
         tenders.setdefault(tender.reg_number, tender)
     return list(tenders.values())
+
+
+def parse_contracts_html(html: str, *, law_type: LawType = LawType.FZ_44) -> list[ContractCard]:
+    """Разобрать карточки реестра контрактов (44-ФЗ) или договоров (223-ФЗ).
+
+    Разметка та же, что у извещений: блок `registry-entry__form`, внутри —
+    `registry-entry__header-mid__number` (реестровый номер), блоки
+    «Заказчик»/«Контракт»/«Номер договора», блок цены и блоки дат.
+    """
+    tree = HTMLParser(html)
+    cards: list[ContractCard] = []
+    for block in tree.css(".registry-entry__form"):
+        card = _parse_contract_block(block, law_type=law_type)
+        if card is not None:
+            cards.append(card)
+    return cards
+
+
+def _parse_contract_block(block: Node, *, law_type: LawType) -> ContractCard | None:
+    link = block.css_first(".registry-entry__header-mid__number a")
+    if link is None:
+        return None
+    href = link.attributes.get("href", "")
+    reg_number = _collapse(link.text() or "")
+    match = re.search(r"reestrNumber=(\d+)", href)
+    if match is not None:
+        reg_number = match.group(1)
+    reg_number = re.sub(r"^№\s*", "", reg_number).strip()
+    if not reg_number:
+        return None
+
+    customer = _customer_from_contract_block(block)
+    contract_number = None
+    subject = ""
+    for row in block.css(".registry-entry__body-block"):
+        label = _collapse(_first_text(row, ".registry-entry__body-title") or "").lower()
+        value = _collapse(
+            _first_text(row, ".registry-entry__body-value")
+            or _first_text(row, ".registry-entry__body-href")
+            or ""
+        )
+        if label in ("контракт", "номер договора"):
+            contract_number = re.sub(r"^№\s*", "", value).strip() or None
+    objects = block.css_first(".lots-wrap-content__body__val")
+    if objects is not None:
+        subject = _collapse(objects.text() or "")
+
+    price = _parse_price(_first_text(block, ".price-block__value") or "")
+    status = _collapse(_first_text(block, ".registry-entry__header-mid__title") or "")
+    signed = _data_block_value(block, "заключение контракта") or _data_block_value(
+        block, "заключение договора"
+    )
+    execution = _data_block_value(block, "срок исполнения")
+    published = _data_block_value(block, "размещено")
+    updated = _data_block_value(block, "обновлено")
+    return ContractCard(
+        reg_number=reg_number,
+        law_type=law_type,
+        contract_number=contract_number,
+        subject=subject,
+        customer=customer,
+        price_rub=price,
+        status=status,
+        signed_date=_parse_day(signed),
+        execution_period=execution,
+        published_date=_parse_day(published),
+        updated_date=_parse_day(updated),
+        url_eis=f"{_EIS_BASE}{href}" if href.startswith("/") else href,
+        fetched_at=datetime.now(UTC),
+        source_provider="eis_public",
+    )
+
+
+def _customer_from_contract_block(block: Node) -> Customer:
+    """Заказчик контракта: блок «Заказчик» со ссылкой на организацию."""
+    for row in block.css(".registry-entry__body-block"):
+        label = _collapse(_first_text(row, ".registry-entry__body-title") or "").lower()
+        if label != "заказчик":
+            continue
+        link = row.css_first(".registry-entry__body-href a")
+        href = link.attributes.get("href", "") if link else ""
+        params = parse_qs(urlsplit(href).query)
+        name = _collapse(link.text() or "") if link else ""
+        return Customer(
+            inn=params.get("inn", [""])[0],
+            short_name=name or "—",
+        )
+    return Customer(inn="", short_name="—")
+
+
+def _data_block_value(block: Node, title: str) -> str | None:
+    """Значение блока дат по его подписи («Заключение контракта»).
+
+    В разметке ЕИС внутри одного `data-block` идут пары
+    `data-block__title` → `data-block__value`, поэтому значение — следующий
+    сосед заголовка.
+    """
+    for node in block.css(".data-block"):
+        titles = node.css(".data-block__title")
+        values = node.css(".data-block__value")
+        for index, title_node in enumerate(titles):
+            if _collapse(title_node.text() or "").casefold() != title.casefold():
+                continue
+            if index < len(values):
+                return _collapse(values[index].text() or "")
+    return None
+
+
+def _parse_day(value: str | None) -> date | None:
+    """Дата ЕИС в формате ДД.ММ.ГГГГ."""
+    if not value:
+        return None
+    match = re.search(r"(\d{2})\.(\d{2})\.(\d{4})", value)
+    if match is None:
+        return None
+    day, month, year = (int(part) for part in match.groups())
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def parse_contracts_html_legacy() -> None:  # pragma: no cover — заглушка совместимости
+    return None
 
 
 def _customer_from_card(block: Node) -> Customer:

@@ -13,7 +13,7 @@ from ..cache import make_args_hash
 from ..context import ServiceContext
 from ..errors import McpZakupkiError, ValidationError
 from ..schemas import OrgHistorySummary
-from ..validators import validate_inn, validate_ogrn
+from ..validators import validate_inn, validate_ogrn, validate_provider
 
 _TOOL_NAME = "get_customer_history"
 _DEFAULT_FROM = "2024-01-01"
@@ -26,10 +26,12 @@ async def get_customer_history(
     ogrn: str | None = None,
     period_from: str | None = None,
     period_to: str | None = None,
+    provider: str | None = None,
 ) -> OrgHistorySummary:
     started = time.perf_counter()
     inn_n = validate_inn(inn)
     ogrn_n = validate_ogrn(ogrn)
+    provider_n = validate_provider(provider)
     if inn_n is None and ogrn_n is None:
         raise ValidationError(
             "get_customer_history: укажите ИНН или ОГРН заказчика.",
@@ -40,10 +42,28 @@ async def get_customer_history(
 
     ident = inn_n or ogrn_n or ""
     args_hash = make_args_hash(
-        {"inn": inn_n, "ogrn": ogrn_n, "period_from": pf, "period_to": pt, "role": "customer"}
+        {
+            "inn": inn_n,
+            "ogrn": ogrn_n,
+            "period_from": pf,
+            "period_to": pt,
+            "role": "customer",
+            "provider": provider_n,
+        }
     )
 
-    cached = await ctx.cache.get_org_history(ident, "customer", pf, pt)
+    hosted_mode = ctx.config.hosted_mode_enabled
+    if provider_n and hosted_mode:
+        raise ValidationError(
+            "Аргумент provider неприменим в hosted-режиме: "
+            "запрос уходит в API ATOMNO, а не в локальный источник.",
+            details={"field": "provider", "provider": provider_n},
+        )
+    # Кэш разделен по провайдеру: сводка eis_public и eis_official — разные.
+    source_key = provider_n or "chain"
+    cached = await ctx.cache.get_org_history(
+        ident, "customer", pf, pt, source_key=source_key
+    )
     if cached is not None:
         summary = OrgHistorySummary.model_validate(cached["summary"])
         await ctx.cache.write_audit(
@@ -64,7 +84,11 @@ async def get_customer_history(
             summary = OrgHistorySummary.model_validate(raw)
         else:
             summary = await ctx.resolver.get_customer_history(
-                inn=inn_n, ogrn=ogrn_n, period_from=pf, period_to=pt
+                inn=inn_n,
+                ogrn=ogrn_n,
+                period_from=pf,
+                period_to=pt,
+                provider_name=provider_n,
             )
     except McpZakupkiError as exc:
         await ctx.cache.write_audit(
@@ -85,6 +109,7 @@ async def get_customer_history(
         pt,
         summary.model_dump(mode="json"),
         provider=summary.source_provider,
+        source_key=source_key,
     )
     await ctx.cache.write_audit(
         _TOOL_NAME,

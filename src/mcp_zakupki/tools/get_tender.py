@@ -7,10 +7,10 @@ import time
 from ..byok_limit import record_byok_usage
 from ..cache import make_args_hash
 from ..context import ServiceContext
-from ..errors import ConfigurationError, McpZakupkiError
+from ..errors import ConfigurationError, McpZakupkiError, ValidationError
 from ..schemas import Tender, TenderStatus
 from ..tier import enforce_byok_if_needed
-from ..validators import validate_reg_number
+from ..validators import validate_provider, validate_reg_number
 
 _TOOL_NAME = "get_tender"
 
@@ -21,20 +21,29 @@ async def get_tender(
     reg_number: str,
     include_documents: bool = True,
     include_protocols: bool = False,
+    provider: str | None = None,
 ) -> Tender:
     started = time.perf_counter()
     norm_reg = validate_reg_number(reg_number)
+    provider_n = validate_provider(provider)
     args_hash = make_args_hash(
         {
             "reg_number": norm_reg,
             "include_documents": include_documents,
             "include_protocols": include_protocols,
+            "provider": provider_n,
         }
     )
 
     hosted_mode = ctx.config.hosted_mode_enabled
+    if provider_n and hosted_mode:
+        raise ValidationError(
+            "Аргумент provider неприменим в hosted-режиме: "
+            "запрос уходит в API ATOMNO, а не в локальный источник.",
+            details={"field": "provider", "provider": provider_n},
+        )
     # У старых записей не сохранены режим доступа и признаки документов/протоколов.
-    cache_key = f"direct-tender-v2:{args_hash}"
+    cache_key = f"direct-tender-v3:{args_hash}"
     cached = None if hosted_mode else await ctx.cache.get_tender(cache_key)
     if cached is not None:
         tender = Tender.model_validate(cached["tender"])
@@ -64,9 +73,14 @@ async def get_tender(
                 norm_reg,
                 include_documents=include_documents,
                 include_protocols=include_protocols,
+                provider_name=provider_n,
             )
             if _uses_paid_byok(ctx):
-                await record_byok_usage(ctx.cache, has_atomno_key=False)
+                await record_byok_usage(
+                    ctx.cache,
+                    has_atomno_key=False,
+                    limit=ctx.config.byok_daily_limit,
+                )
     except McpZakupkiError as exc:
         await ctx.cache.write_audit(
             _TOOL_NAME,

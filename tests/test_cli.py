@@ -59,6 +59,28 @@ class TestVersion:
         assert __version__ in out
 
 
+class TestVersionConsistency:
+    """Версия в пакете, в pyproject и в server.json должна совпадать."""
+
+    def test_pyproject_version_matches_package(self) -> None:
+        import tomllib
+        from pathlib import Path
+
+        pyproject = Path(__file__).resolve().parent.parent / "pyproject.toml"
+        data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+        assert data["project"]["version"] == __version__
+
+    def test_server_json_version_matches_package(self) -> None:
+        import json
+        from pathlib import Path
+
+        server_json = Path(__file__).resolve().parent.parent / "server.json"
+        data = json.loads(server_json.read_text(encoding="utf-8"))
+        assert data["version"] == __version__
+        for package in data["packages"]:
+            assert package["version"] == __version__
+
+
 class TestTransportValidation:
     def test_invalid_transport_exits_two_without_starting_server(self, capsys) -> None:
         with pytest.raises(SystemExit) as exc_info:

@@ -1,0 +1,3701 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="http://zakupki.gov.ru/223fz/contract/1"
+           xmlns:t="http://zakupki.gov.ru/223fz/types/1" targetNamespace="http://zakupki.gov.ru/223fz/contract/1"
+           elementFormDefault="qualified" attributeFormDefault="unqualified">
+    <xs:import namespace="http://zakupki.gov.ru/223fz/types/1" schemaLocation="Types.xsd"/>
+
+    <xs:element name="contractCutted">
+        <xs:annotation>
+            <xs:documentation>Договор (сокращенная информация)</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+            <xs:complexContent>
+                <xs:extension base="contractType"/>
+            </xs:complexContent>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="contract">
+        <xs:annotation>
+            <xs:documentation>Договор</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+            <xs:complexContent>
+                <xs:extension base="contractType"/>
+            </xs:complexContent>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="performanceContract">
+        <xs:annotation>
+            <xs:documentation>Сведения об исполнении договора</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+            <xs:complexContent>
+                <xs:extension base="t:packetType">
+                    <xs:sequence>
+                        <xs:element name="extendedType" type="t:extendedType" minOccurs="0">
+                            <xs:annotation>
+                                <xs:documentation>Расширенная ПФ</xs:documentation>
+                            </xs:annotation>
+                        </xs:element>
+                        <xs:element name="body">
+                            <xs:annotation>
+                                <xs:documentation>Данные информационного пакета</xs:documentation>
+                            </xs:annotation>
+                            <xs:complexType>
+                                <xs:sequence>
+                                    <xs:element name="item" type="performanceContractItemType">
+                                        <xs:annotation>
+                                            <xs:documentation>Позиция в информационном пакете</xs:documentation>
+                                        </xs:annotation>
+                                    </xs:element>
+                                </xs:sequence>
+                            </xs:complexType>
+                        </xs:element>
+                    </xs:sequence>
+                </xs:extension>
+            </xs:complexContent>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="contractCancellation">
+        <xs:annotation>
+            <xs:documentation>Сведения об расторжении договора</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+            <xs:complexContent>
+                <xs:extension base="t:packetType">
+                    <xs:sequence>
+                        <xs:element name="extendedType" type="t:extendedType" minOccurs="0">
+                            <xs:annotation>
+                                <xs:documentation>Расширенная ПФ</xs:documentation>
+                            </xs:annotation>
+                        </xs:element>
+                        <xs:element name="body">
+                            <xs:annotation>
+                                <xs:documentation>Данные информационного пакета</xs:documentation>
+                            </xs:annotation>
+                            <xs:complexType>
+                                <xs:sequence>
+                                    <xs:element name="item" type="contractCancellationItemType">
+                                        <xs:annotation>
+                                            <xs:documentation>Позиция в информационном пакете</xs:documentation>
+                                        </xs:annotation>
+                                    </xs:element>
+                                </xs:sequence>
+                            </xs:complexType>
+                        </xs:element>
+                    </xs:sequence>
+                </xs:extension>
+            </xs:complexContent>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="subcontractorInfo">
+        <xs:annotation>
+            <xs:documentation>Сведений о договоре с субподрядчиком</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+            <xs:complexContent>
+                <xs:extension base="subcontractorInfoType"/>
+            </xs:complexContent>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="subcontractorInfoCutted">
+        <xs:annotation>
+            <xs:documentation>Сведений о договоре с субподрядчиком (сокращенная информация)</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+            <xs:complexContent>
+                <xs:extension base="subcontractorInfoType"/>
+            </xs:complexContent>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="electronicContract">
+        <xs:annotation>
+            <xs:documentation>Сведения о договоре в электронной форме</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+            <xs:complexContent>
+                <xs:extension base="t:packetType">
+                    <xs:sequence>
+                        <xs:element name="body">
+                            <xs:annotation>
+                                <xs:documentation>Данные информационного пакета</xs:documentation>
+                            </xs:annotation>
+                            <xs:complexType>
+                                <xs:sequence>
+                                    <xs:element name="item" type="electronicContractItemType">
+                                        <xs:annotation>
+                                            <xs:documentation>Позиция в информационном пакете</xs:documentation>
+                                        </xs:annotation>
+                                    </xs:element>
+                                </xs:sequence>
+                            </xs:complexType>
+                        </xs:element>
+                    </xs:sequence>
+                </xs:extension>
+            </xs:complexContent>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:complexType name="contractType" abstract="true">
+        <xs:annotation>
+            <xs:documentation>Договор</xs:documentation>
+        </xs:annotation>
+        <xs:complexContent>
+            <xs:extension base="t:packetType">
+                <xs:sequence>
+                    <xs:element name="extendedType" type="t:extendedType" minOccurs="0">
+                        <xs:annotation>
+                            <xs:documentation>Расширенная ПФ</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                    <xs:element name="body">
+                        <xs:annotation>
+                            <xs:documentation>Данные информационного пакета</xs:documentation>
+                        </xs:annotation>
+                        <xs:complexType>
+                            <xs:sequence>
+                                <xs:element name="item" type="contractItemType">
+                                    <xs:annotation>
+                                        <xs:documentation>Позиция в информационном пакете</xs:documentation>
+                                    </xs:annotation>
+                                </xs:element>
+                            </xs:sequence>
+                        </xs:complexType>
+                    </xs:element>
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:complexType name="subcontractorInfoType" abstract="true">
+        <xs:annotation>
+            <xs:documentation>Сведений о договоре с субподрядчиком</xs:documentation>
+        </xs:annotation>
+        <xs:complexContent>
+            <xs:extension base="t:packetType">
+                <xs:sequence>
+                    <xs:element name="extendedType" type="t:extendedType" minOccurs="0">
+                        <xs:annotation>
+                            <xs:documentation>Расширенная ПФ</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                    <xs:element name="body">
+                        <xs:annotation>
+                            <xs:documentation>Данные информационного пакета</xs:documentation>
+                        </xs:annotation>
+                        <xs:complexType>
+                            <xs:sequence>
+                                <xs:element name="item" type="subcontractorInfoItemType">
+                                    <xs:annotation>
+                                        <xs:documentation>Позиция в информационном пакете</xs:documentation>
+                                    </xs:annotation>
+                                </xs:element>
+                            </xs:sequence>
+                        </xs:complexType>
+                    </xs:element>
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <xs:complexType name="contractItemType">
+        <xs:annotation>
+            <xs:documentation>Данные позиции в пакете</xs:documentation>
+        </xs:annotation>
+        <xs:complexContent>
+            <xs:extension base="t:itemType">
+                <xs:sequence>
+                    <xs:element name="contractData" type="contractDataType">
+                        <xs:annotation>
+                            <xs:documentation>Сведения о договоре</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:complexType name="contractCancellationItemType">
+        <xs:annotation>
+            <xs:documentation>Данные позиции в пакете</xs:documentation>
+        </xs:annotation>
+        <xs:complexContent>
+            <xs:extension base="t:itemType">
+                <xs:sequence>
+                    <xs:element name="contractCancellationData" type="contractCancellationDataType">
+                        <xs:annotation>
+                            <xs:documentation>Сведения об расторжении договора</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:complexType name="performanceContractItemType">
+        <xs:annotation>
+            <xs:documentation>Данные позиции в пакете</xs:documentation>
+        </xs:annotation>
+        <xs:complexContent>
+            <xs:extension base="t:itemType">
+                <xs:sequence>
+                    <xs:element name="performanceContractData" type="performanceContractDataType">
+                        <xs:annotation>
+                            <xs:documentation>Сведения об исполнении договора</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:complexType name="subcontractorInfoItemType">
+        <xs:annotation>
+            <xs:documentation>Данные позиции в пакете</xs:documentation>
+        </xs:annotation>
+        <xs:complexContent>
+            <xs:extension base="t:itemType">
+                <xs:sequence>
+                    <xs:element name="subcontractorInfoData" type="subcontractorInfoDataType">
+                        <xs:annotation>
+                            <xs:documentation>Сведений о договоре с субподрядчиком</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:complexType name="electronicContractItemType">
+        <xs:annotation>
+            <xs:documentation>Данные позиции в пакете</xs:documentation>
+        </xs:annotation>
+        <xs:complexContent>
+            <xs:extension base="t:itemType">
+                <xs:sequence>
+                    <xs:element name="electronicContractInfoData" type="electronicContractDataType">
+                        <xs:annotation>
+                            <xs:documentation>Сведений о договоре в электронной форме</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <xs:complexType name="contractDataType">
+        <xs:annotation>
+            <xs:documentation>Сведения о договоре</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="guid" type="t:guidType">
+                <xs:annotation>
+                    <xs:documentation>Глобальный идентификатор сведений о договоре</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="registrationNumber" type="t:contractRegistrationNumberType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Регистрационный номер сведений о договоре</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+
+            <!--BEGIN FZNF-564 -->
+            <xs:element name="notice44" type="xs:boolean" minOccurs="0" maxOccurs="1">
+                <xs:annotation>
+                    <xs:documentation>Признак извещение по 44-ФЗ</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+
+            <xs:element name="noticeNotPlacedByFz223p5s4" type="xs:boolean" minOccurs="0" maxOccurs="1">
+                <xs:annotation>
+                    <xs:documentation>Признак "Извещение не размещалось в соответствии с частью 5 статьи 4 Федерального Закона № 223-ФЗ"</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+
+            <xs:element name="notice44Num" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Номер извещения о закупке по 44-ФЗ</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="200"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+
+            <xs:element name="lot44Num" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Номер лота по 44-ФЗ</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="hidePurchaseContract" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Признак «Договор не подлежит размещению на Официальном сайте ЕИС в случаях, определенных Правительством Российской Федерации в соответствии с частью 16 статьи 4 Федерального закона № 223-ФЗ»</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="termination" type="xs:boolean" minOccurs="1" maxOccurs="1">
+                <xs:annotation>
+                    <xs:documentation>Признак «Договором предусмотрено прекращение обязательств сторон по договору в связи с окончанием срока действия договора»</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+
+            <xs:element name="extension" type="xs:boolean" minOccurs="1" maxOccurs="1">
+                <xs:annotation>
+                    <xs:documentation>Признак «Договором предусмотрена возможность продления срока действия договора после его окончания»</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+
+            <xs:element name="prolongation" type="xs:boolean" minOccurs="1" maxOccurs="1">
+                <xs:annotation>
+                    <xs:documentation>Признак «Пролонгация»</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+
+            <xs:element name="customerAppealedOrNeedsApproval" type="xs:boolean" minOccurs="0" maxOccurs="1">
+                <xs:annotation>
+                    <xs:documentation>Признак «Действия (бездействия) заказчика обжалованы в антимонопольном органе или существует необходимость одобрения органом управления заказчика в соответствии с законодательством Российской Федерации заключения договора»</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+
+            <xs:element name="customerApprovalOrAntimonopolyDescisionDate" type="xs:dateTime" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата одобрения органом управления заказчика или вынесения решения антимонопольного органа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+
+            <xs:element name="startExecutionTerm" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Условие начала исполнения договора</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+
+            <xs:element name="endExecutionTerm" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Условие окончания исполнения договора</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+
+            <xs:element name="lotNum" minOccurs="0" type="xs:long">
+                <xs:annotation>
+                    <xs:documentation>Номер лота</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+
+            <xs:element name="planPosition" type="t:planInfoType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Сведения о позиции плана закупки (признак 44-ФЗ или признак "Извещение не размещалось в соответствии с частью 5 статьи 4 Федерального Закона № 223-ФЗ" должен быть задан)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+
+            <xs:element name="urlEIS" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Url документа в ЕИС</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="3000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="urlVSRZ" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Url документа в ВСРЗ</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="3000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="urlKisRmis" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Url документа в КИС/РМИС</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="3000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="createDateTime" type="xs:dateTime">
+                <xs:annotation>
+                    <xs:documentation>Дата создания сведений о договоре</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="customer" type="t:customerInfoType">
+                <xs:annotation>
+                    <xs:documentation>Данные заказчика</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="blockedCustomer" type="t:customerInfoType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Данные заблокированного заказчика</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="placer" type="t:customerInfoType">
+                <xs:annotation>
+                    <xs:documentation>Данные организации, размещающей сведения</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="detachedOrg" type="t:customerInfoType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Данные обособленного подразделения заказчика</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="publicationDate" type="xs:dateTime" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата размещения сведений о договоре</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="status" type="contractStatusType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Допустимые значения (F - Редактирование, P  - Размещено, I - Недействительно, M  Изменение)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="version" type="t:versionType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Версия сведений</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="modificationDescription" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Причина изменения информации о договоре</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="digitalPurchase" type="xs:boolean">
+                <xs:annotation>
+                    <xs:documentation>Признак закупки в электронном виде</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="digitalPurchaseCode">
+                <xs:annotation>
+                    <xs:documentation>Код признака закупки в электронном виде</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="6"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="emergency" minOccurs="0" type="xs:boolean">
+                <xs:annotation>
+                    <xs:documentation>Признак "Закупка осуществляется вследствие аварии, иных чрезвычайных ситуаций природного или техногенного характера, непреодолимой силы, при необходимости срочного медицинского вмешательства, а также для предотвращения угрозы возникновения указанных ситуаций"</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="provider" type="xs:boolean">
+                <xs:annotation>
+                    <xs:documentation>Признак "Закупка у субъекта малого и среднего предпринимательства, в том числе закупка, участниками которой являются только субъекты малого и среднего предпринимательства"</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="providerCode" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Код признака "Закупка у субъекта малого и среднего предпринимательства, в том числе закупка, участниками которой являются только субъекты малого и среднего предпринимательства" (30 если provider = true)</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="changeContract" type="xs:boolean">
+                <xs:annotation>
+                    <xs:documentation>Признак "Изменение договора"
+                        Для проекта указывается false.
+                        Для проекта изменений указывается:
+                        -	«Дополнительное соглашение» - true,
+                        -	«Исправление договора» - false.
+                    </xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="changeContractStage" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Изменяются сведения об этапах исполнения договора, график оплаты договора (этапа договора), информация о планируемом авансе по договору (этапу договора).
+                        Для проекта указывается false.
+                        Для проекта изменений указывается:
+                        -	«Да» - true,
+                        -	«Нет» - false.
+                    </xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="attachments" type="t:documentListType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Прикрепленные документы</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="contractRegNumber" type="t:contractRegistrationNumberType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Регистрационный номер договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="name" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Наименование сведений о договоре</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="500"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="contractDate" type="xs:date">
+                <xs:annotation>
+                    <xs:documentation>Дата заключения договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="approveDate" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата утверждения изменения сведений о договоре</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="purchaseNoticeInfo" type="purchaseNoticeInfoType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Информация о закупке</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="lotGuid" type="t:guidType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Глобальный идентификатор лота</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="subjectContract">
+                <xs:annotation>
+                    <xs:documentation>Предмет договора</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="purchaseTypeInfo">
+                <xs:annotation>
+                    <xs:documentation>Информация о способе закупки (11011 - Конкурс, 12012 - Аукцион, 30000 - Закупка у единственного поставщика/подрядчика/исполнителя, 40000 - Иной способ закупки, предусмотренный правовым актом заказчика, указанным в части 1 статьи 2 Федерального закона)</xs:documentation>
+                </xs:annotation>
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="code">
+                            <xs:annotation>
+                                <xs:documentation>Код способа закупки</xs:documentation>
+                            </xs:annotation>
+                            <xs:simpleType>
+                                <xs:restriction base="t:nonEmptyString">
+                                    <xs:maxLength value="5"/>
+                                </xs:restriction>
+                            </xs:simpleType>
+                        </xs:element>
+                        <xs:element name="name" minOccurs="0">
+                            <xs:annotation>
+                                <xs:documentation>Название способа закупки</xs:documentation>
+                            </xs:annotation>
+                            <xs:simpleType>
+                                <xs:restriction base="t:nonEmptyString">
+                                    <xs:maxLength value="500"/>
+                                </xs:restriction>
+                            </xs:simpleType>
+                        </xs:element>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="resumeDate" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата подведения итогов закупки</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="supplierInfo" type="supplierMainType" minOccurs="0" maxOccurs="unbounded">
+                <xs:annotation>
+                    <xs:documentation>Информация о сведениях поставщика</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="hasSubcontractor" type="xs:boolean" minOccurs="0" maxOccurs="1">
+                <xs:annotation>
+                    <xs:documentation>Признак "К исполнению договора должны быть привлечены субподрядчики (соисполнители) из числа субъектов малого и (или) среднего предпринимательства"</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="hasSubcontractorCode" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Код признака "К исполнению договора должны быть привлечены субподрядчики (соисполнители) из числа субъектов малого и (или) среднего предпринимательства"</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="subcontractorsTotal" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Общая стоимость договоров, которые будут заключены поставщиком (подрядчиком, исполнителем) с субподрядчиками (соисполнителями) из числа субъектов малого и среднего предпринимательства для целей исполнения договора с заказчиком</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="200"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="hasGoodInfo" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Изменяются сведения об объеме, цене закупаемых товаров, работ, услуг или сроках исполнения договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="additionalInfo" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дополнительная информация о договоре, в том числе о привлечении к исполнению договора соисполнителей</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="price" type="t:unsignedMoney2">
+                <xs:annotation>
+                    <xs:documentation>Цена договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="exchangeRate" type="t:decimal3_6" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Курс валюты</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="exchangeRateDate" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата, на которую установлен курс валюты</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="rubPrice" type="t:money2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Цена договора в рублевом эквиваленте</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="currency" type="t:currencyType">
+                <xs:annotation>
+                    <xs:documentation>Валюта</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="startExecutionDate" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата начала исполнения договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="endExecutionDate" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата окончания исполнения договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="stageExecution" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Предусмотрено многоэтапное исполнение договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="stageContractPerformance" type="stageContractPerformanceType" minOccurs="0" maxOccurs="unbounded">
+                <xs:annotation>
+                    <xs:documentation>Информация об этапе исполнения договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="longTermContractVolumes" type="longTermContractVolumesType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Информация об объемах оплаты долгосрочного договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="contractPositions" type="positionListType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Позиции договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="totalBudget" minOccurs="0" maxOccurs="1" type="t:money2">
+                <xs:annotation>
+                    <xs:documentation>Итого за счёт бюджетных средств</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="contractChangeDocs" type="contractDocListType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Документы информации об изменении договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="contractConfirmingDocs" type="contractDocListType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Документы основания для заключения договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="hasOkpdAndOkdpRows" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Признак наличия записей с заполненными ОКПД и ОКДП</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="hasOkpd2Rows" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Признак наличия записей с заполненными ОКПД2</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+
+            <xs:element name="isElectronicPlace" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Договор сформирован на основании договора в электронной форме</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+
+            <xs:element name="electronicPlaceInfo" type="t:electronicPlaceInfoType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Информация об электронной площадке для договора, сформированного на основании договора в электронной форме</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+
+            <xs:element name="electorincPlacePublishDate" type="xs:dateTime" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата размещения договора в электронной форме на электронной площадке</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="electorincPlaceGuid" type="t:guidType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Глобальный идентификатор сведений о договоре в электронной форме</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="signatureAuthorizedBody" type="xs:base64Binary" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Подпись уполномоченного органа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="executionSupply" minOccurs="0" type="executionSupplyType">
+                <xs:annotation>
+                    <xs:documentation>Информация об обеспечении исполнения договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="electronicContractDataType">
+        <xs:annotation>
+            <xs:documentation>Сведения о договоре в электронной форме</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="guid" type="t:guidType">
+                <xs:annotation>
+                    <xs:documentation>Глобальный идентификатор сведений о договоре в электронной форме</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="electronicPlaceInfo" type="t:electronicPlaceInfoType">
+                <xs:annotation>
+                    <xs:documentation>Отправитель (ЭТП)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="urlEP">
+                <xs:annotation>
+                    <xs:documentation>Ссылка на договор в электронной форме на ЭП</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="500"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="registrationNumber" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Номер договора в электронной форме</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="500"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="contractDate" type="xs:date">
+                <xs:annotation>
+                    <xs:documentation>Дата заключения договора в электронной форме</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="publishDate" type="xs:dateTime" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата размещения договора в электронной форме на электронной площадке</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="hidePurchaseContract" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Признак «Договор не подлежит размещению на Официальном сайте ЕИС в случаях, определенных Правительством Российской Федерации в соответствии с частью 16 статьи 4 Федерального закона № 223-ФЗ»</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="forSmallOrMiddle" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Признак "Закупка у субъекта малого и среднего предпринимательства, в том числе закупка, участниками которой являются только субъекты малого и среднего предпринимательства"</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="forSmallOrMiddleCode" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Код признака "Закупка у субъекта малого и среднего предпринимательства, в том числе закупка, участниками которой являются только субъекты малого и среднего предпринимательства"</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="contractGuid" type="t:guidType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Глобальный идентификатор сведений о договоре</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="purchaseNoticeInfo" type="purchaseNoticeInfoType">
+                <xs:annotation>
+                    <xs:documentation>Информация о закупке</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="protocolInfo" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Информация о протоколе</xs:documentation>
+                </xs:annotation>
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="guid" type="t:guidType">
+                            <xs:annotation>
+                                <xs:documentation>Глобальный идентификатор сведений о протоколе</xs:documentation>
+                            </xs:annotation>
+                        </xs:element>
+                        <xs:element name="registrationNumber" type="t:registrationNumber11-2Type">
+                            <xs:annotation>
+                                <xs:documentation>Регистрационный номер протокола</xs:documentation>
+                            </xs:annotation>
+                        </xs:element>
+                        <xs:element name="name" minOccurs="0">
+                            <xs:annotation>
+                                <xs:documentation>Наименование протокола</xs:documentation>
+                            </xs:annotation>
+                            <xs:simpleType>
+                                <xs:restriction base="t:nonEmptyString">
+                                    <xs:maxLength value="2000"/>
+                                </xs:restriction>
+                            </xs:simpleType>
+                        </xs:element>
+                        <xs:element name="publicationDateTime" type="xs:dateTime">
+                            <xs:annotation>
+                                <xs:documentation>Дата размещения протокола</xs:documentation>
+                            </xs:annotation>
+                        </xs:element>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="customer" type="t:customerInfoType">
+                <xs:annotation>
+                    <xs:documentation>Данные заказчика</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="placer" type="t:customerInfoType">
+                <xs:annotation>
+                    <xs:documentation>Данные организации, размещающей сведения</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="detachedOrg" type="t:customerInfoType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Данные обособленного подразделения заказчика</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="price" type="t:money2">
+                <xs:annotation>
+                    <xs:documentation>Цена договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="currency" type="t:currencyType">
+                <xs:annotation>
+                    <xs:documentation>Валюта договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="supplierInfo" type="supplierMainType" minOccurs="1" maxOccurs="unbounded">
+                <xs:annotation>
+                    <xs:documentation>Информация о сведениях поставщика</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="lot" type="contractBaseLotType">
+                <xs:annotation>
+                    <xs:documentation>Сведения о лоте договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="attachments" type="t:documentListType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Прикрепленные документы</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="signatureAuthorizedBody" type="xs:base64Binary" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Подпись уполномоченного органа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="powerOfAttorney" type="t:powerOfAttorneyType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Информация о доверенности</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="contractBaseLotType">
+        <xs:annotation>
+            <xs:documentation>Сведения о лоте договора</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="guid" type="t:guidType">
+                <xs:annotation>
+                    <xs:documentation>Глобальный идентификатор лота</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="ordinalNumber" type="xs:int">
+                <xs:annotation>
+                    <xs:documentation>Номер лота в извещении</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="contractPurchaseBaseInfoType">
+        <xs:annotation>
+            <xs:documentation>Информация о закупке</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="guid" type="t:guidType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Глобальный идентификатор закупки</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="purchaseRegNumber" type="t:registrationNumber11Type">
+                <xs:annotation>
+                    <xs:documentation>Регистрационный номер извещения</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="publicationDateTime" type="xs:dateTime" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата размещения извещения</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="contractCancellationDataType">
+        <xs:annotation>
+            <xs:documentation>Сведения о расторжении договора</xs:documentation>
+        </xs:annotation>
+        <xs:complexContent>
+            <xs:extension base="contractCompletingDataType">
+                <xs:sequence>
+                    <xs:element name="baseContractCancellationCode" type="baseContractCancellationType">
+                        <xs:annotation>
+                            <xs:documentation>Код основания расторжения договора</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                    <xs:element name="baseContractCancellationName">
+                        <xs:annotation>
+                            <xs:documentation>Наименование основания расторжения договора</xs:documentation>
+                        </xs:annotation>
+                        <xs:simpleType>
+                            <xs:restriction base="t:nonEmptyString">
+                                <xs:maxLength value="2000"/>
+                            </xs:restriction>
+                        </xs:simpleType>
+                    </xs:element>
+                    <xs:element name="baseRejectionDocCode" type="baseRejectionDocType">
+                        <xs:annotation>
+                            <xs:documentation>Код документа-основания расторжения</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                    <xs:element name="baseRejectionDocName">
+                        <xs:annotation>
+                            <xs:documentation>Наименование документа-основания расторжения</xs:documentation>
+                        </xs:annotation>
+                        <xs:simpleType>
+                            <xs:restriction base="t:nonEmptyString">
+                                <xs:maxLength value="2000"/>
+                            </xs:restriction>
+                        </xs:simpleType>
+                    </xs:element>
+                    <xs:element name="completionDate" type="xs:dateTime">
+                        <xs:annotation>
+                            <xs:documentation>Дата завершения/расторжения договора</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                    <xs:element name="additionalDocDate" type="xs:date" minOccurs="0">
+                        <xs:annotation>
+                            <xs:documentation>Дополнительная дата документа основания</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                    <xs:element name="baseRejectionDocNum" minOccurs="0">
+                        <xs:annotation>
+                            <xs:documentation>Номер документа – основания расторжения договора</xs:documentation>
+                        </xs:annotation>
+                        <xs:simpleType>
+                            <xs:restriction base="t:nonEmptyString">
+                                <xs:maxLength value="2000"/>
+                            </xs:restriction>
+                        </xs:simpleType>
+                    </xs:element>
+                    <xs:element name="baseRejectionDocDate" type="xs:date">
+                        <xs:annotation>
+                            <xs:documentation>Дата документа – основания расторжения договора</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:complexType name="performanceContractDataType">
+        <xs:annotation>
+            <xs:documentation>Сведения об исполнении договора</xs:documentation>
+        </xs:annotation>
+        <xs:complexContent>
+            <xs:extension base="contractCompletingDataType">
+                <xs:sequence>
+                    <xs:element name="positions" type="completingPositionsType">
+                        <xs:annotation>
+                            <xs:documentation>Сведения об исполнении</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                    <xs:element name="stageContractPerformanceInfo" type="stageContractPerformanceInfo" minOccurs="0">
+                        <xs:annotation>
+                            <xs:documentation>Этап исполнения договора</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                    <xs:element name="completionStageEndDate" type="xs:date" minOccurs="0">
+                        <xs:annotation>
+                            <xs:documentation>Дата окончания исполнения договора (отдельного этапа исполнения договора)</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                    <xs:element name="supplierObligationTermination" type="supplierObligationTerminationType" minOccurs="0">
+                        <xs:annotation>
+                            <xs:documentation>Информация о прекращении обязательств поставщика (подрядчика, исполнителя), обеспеченных независимой гарантией</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                    <xs:element name="guaranteeRequestedSumInfo" type="guaranteeRequestedSumInfoItemType" minOccurs="0" maxOccurs="unbounded">
+                        <xs:annotation>
+                            <xs:documentation>Информация о сумме денежных средств, истребованных заказчиком у гаранта по независимой гарантии</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                    <xs:element name="guaranteeRetentionInfo" type="guaranteeRetentionInfoType" minOccurs="0">
+                        <xs:annotation>
+                            <xs:documentation>Информация об удержании денежных средств, перечисленных в качестве обеспечения исполнения договора</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:complexType name="supplierObligationTerminationType">
+        <xs:annotation>
+            <xs:documentation>Информация о прекращении обязательств поставщика (подрядчика, исполнителя), обеспеченных независимой гарантией</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="guaranteeRegNum">
+                <xs:annotation>
+                    <xs:documentation>Номер реестровой записи из реестра независимых гарантий</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:maxLength value="20"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="date" type="xs:date">
+                <xs:annotation>
+                    <xs:documentation>Дата прекращения обязательств поставщика, обеспеченных независимой гарантией</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="reason" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Основание прекращения обязательств поставщика, обеспеченных независимой гарантией</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="guaranteeRequestedSumInfoItemType">
+        <xs:annotation>
+            <xs:documentation>Информация о сумме денежных средств, истребованных заказчиком у гаранта по независимой гарантии</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="sum" type="t:money2">
+                <xs:annotation>
+                    <xs:documentation>Сумма денежных средств, истребованная заказчиком у гаранта</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="currency" type="t:currencyType">
+                <xs:annotation>
+                    <xs:documentation>Валюта денежных средств, истребованная заказчиком у гаранта</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="docName" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Наименование подтверждающего документа об истребовании у гаранта средств обеспечения</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:maxLength value="200"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="docNumber" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Номер подтверждающего документа об истребовании у гаранта средств обеспечения</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:maxLength value="200"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="docDate" type="xs:date">
+                <xs:annotation>
+                    <xs:documentation>Дата подтверждающего документа об истребовании у гаранта средств обеспечения</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="attachmentGuid" type="t:guidType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Глобальный идентификатор документа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="guaranteeRetentionInfoType">
+        <xs:annotation>
+            <xs:documentation>Информация об удержании денежных средств, перечисленных в качестве обеспечения исполнения договора</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="date" type="xs:date">
+                <xs:annotation>
+                    <xs:documentation>Дата удержания заказчиком денежных средств, перечисленных как обеспечение исполнения</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="sum" type="t:money2">
+                <xs:annotation>
+                    <xs:documentation>Сумма, удержанная заказчиком</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="currency" type="t:currencyType">
+                <xs:annotation>
+                    <xs:documentation>Валюта удержания</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="improperFulfillmentInfo" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Сведения о ненадлежащем исполнении поставщиком обязательств</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="contractCompletingDataType">
+        <xs:annotation>
+            <xs:documentation>Сведения о завершении договора. Базовый тип</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="guid" type="t:guidType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Глобальный идентификатор сведений об исполнении/завершении договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="parentGuid" type="t:guidType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Идентификатор родительской версии сведений</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="registrationNumber" type="t:contractRegistrationNumberType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Регистрационный номер сведений о завершении договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="urlEIS" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Url документа в ЕИС</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="3000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="termination" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Прекращение обязательств сторон по договору в связи с окончанием срока действия договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="urlVSRZ" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Url документа в ВСРЗ</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="3000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="urlKisRmis" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Url документа в КИС/РМИС</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="3000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="createDateTime" type="xs:dateTime">
+                <xs:annotation>
+                    <xs:documentation>Дата создания сведений о завершении/расторжении  договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="customer" type="t:customerInfoType">
+                <xs:annotation>
+                    <xs:documentation>Данные заказчика</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="placer" type="t:customerInfoType">
+                <xs:annotation>
+                    <xs:documentation>Данные организации, размещающей сведения</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="publicationDate" type="xs:dateTime" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата размещения сведений о завершении/расторжении договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="status" type="contractCompletingStatusType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Допустимые значения (F - Редактирование, P  - Размещено, I - Недействительно, M  Изменение)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="version" type="t:versionType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Версия сведений</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="completed" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Признак «Исполнение этапа договора завершено»</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="cancelReason" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Причина отмены сведений</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="modificationDescription" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Обоснование изменений</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="attachments" type="t:documentListType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Прикрепленные документы</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="hasPenalty" type="xs:boolean">
+                <xs:annotation>
+                    <xs:documentation>Признак начисления неустоек</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="penaltyInfo" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Информация о неустойках</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="contractRegNumber" type="t:contractRegistrationNumberType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Регистрационный номер договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="contractInfo" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Информация о договоре</xs:documentation>
+                </xs:annotation>
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="guid" type="t:guidType">
+                            <xs:annotation>
+                                <xs:documentation>Глобальный идентификатор сведений о договоре</xs:documentation>
+                            </xs:annotation>
+                        </xs:element>
+                        <xs:element name="name" minOccurs="0">
+                            <xs:annotation>
+                                <xs:documentation>Номер договора</xs:documentation>
+                            </xs:annotation>
+                            <xs:simpleType>
+                                <xs:restriction base="t:nonEmptyString">
+                                    <xs:maxLength value="500"/>
+                                </xs:restriction>
+                            </xs:simpleType>
+                        </xs:element>
+                        <xs:element name="agencyName">
+                            <xs:annotation>
+                                <xs:documentation>Наименование заказчика</xs:documentation>
+                            </xs:annotation>
+                            <xs:simpleType>
+                                <xs:restriction base="t:nonEmptyString">
+                                    <xs:maxLength value="2000"/>
+                                </xs:restriction>
+                            </xs:simpleType>
+                        </xs:element>
+                        <xs:element name="supplierName" minOccurs="0">
+                            <xs:annotation>
+                                <xs:documentation>Сведения о поставщике</xs:documentation>
+                            </xs:annotation>
+                            <xs:simpleType>
+                                <xs:restriction base="t:nonEmptyString">
+                                    <xs:maxLength value="1000"/>
+                                </xs:restriction>
+                            </xs:simpleType>
+                        </xs:element>
+                        <xs:element name="lotInfo">
+                            <xs:annotation>
+                                <xs:documentation>Предмет договора</xs:documentation>
+                            </xs:annotation>
+                            <xs:simpleType>
+                                <xs:restriction base="t:nonEmptyString">
+                                    <xs:maxLength value="2000"/>
+                                </xs:restriction>
+                            </xs:simpleType>
+                        </xs:element>
+                        <xs:element name="contractDate" type="xs:date">
+                            <xs:annotation>
+                                <xs:documentation>Дата заключения договора</xs:documentation>
+                            </xs:annotation>
+                        </xs:element>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="signatureAuthorizedBody" type="xs:base64Binary" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Подпись уполномоченного органа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="subcontractorInfoDataType">
+        <xs:annotation>
+            <xs:documentation>Сведения о договоре с субподрядчиком.</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="guid" type="t:guidType">
+                <xs:annotation>
+                    <xs:documentation>Глобальный идентификатор сведений о договоре с субподрядчиком</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="registrationNumber" type="t:contractRegistrationNumberType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Регистрационный номер сведений о договоре с субподрядчиком</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="urlEIS" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Url документа в ЕИС</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="3000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="urlVSRZ" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Url документа в ВСРЗ</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="3000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="urlKisRmis" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Url документа в КИС/РМИС</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="3000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="startExecutionTerm" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Условие начала исполнения договора</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+
+            <xs:element name="endExecutionTerm" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Условие окончания исполнения договора</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+
+            <xs:element name="createDateTime" type="xs:dateTime">
+                <xs:annotation>
+                    <xs:documentation>Дата создания сведений о договоре с субподрядчиком</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="customer" type="t:customerInfoType">
+                <xs:annotation>
+                    <xs:documentation>Данные заказчика</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="placer" type="t:customerInfoType">
+                <xs:annotation>
+                    <xs:documentation>Данные организации, размещающей сведения</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="publicationDate" type="xs:dateTime" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата размещения ведений о договоре с субподрядчиком</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="status" type="contractStatusType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Допустимые значения (F - Редактирование, P  - Размещено, I - Недействительно, M  Изменение)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="version" type="t:versionType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Версия сведений</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="modificationDescription" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Обоснование изменений</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="additionalInfo" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дополнительная информация</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="500"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="contractRegNumber" type="t:contractRegistrationNumberType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Регистрационный номер договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="contractInfo" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Информация о договоре</xs:documentation>
+                </xs:annotation>
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="contractInfoRegNumber" type="t:contractRegistrationNumberType" minOccurs="0">
+                            <xs:annotation>
+                                <xs:documentation>Регистрационный номер сведений о договоре</xs:documentation>
+                            </xs:annotation>
+                        </xs:element>
+                        <xs:element name="agencyName">
+                            <xs:annotation>
+                                <xs:documentation>Наименование заказчика</xs:documentation>
+                            </xs:annotation>
+                            <xs:simpleType>
+                                <xs:restriction base="t:nonEmptyString">
+                                    <xs:maxLength value="2000"/>
+                                </xs:restriction>
+                            </xs:simpleType>
+                        </xs:element>
+                        <xs:element name="supplierName" minOccurs="0">
+                            <xs:annotation>
+                                <xs:documentation>Сведения о поставщике</xs:documentation>
+                            </xs:annotation>
+                            <xs:simpleType>
+                                <xs:restriction base="t:nonEmptyString">
+                                    <xs:maxLength value="1000"/>
+                                </xs:restriction>
+                            </xs:simpleType>
+                        </xs:element>
+                        <xs:element name="contractDate" type="xs:date">
+                            <xs:annotation>
+                                <xs:documentation>Дата заключения договора</xs:documentation>
+                            </xs:annotation>
+                        </xs:element>
+                        <xs:element name="contractSubject" minOccurs="0">
+                            <xs:annotation>
+                                <xs:documentation>Предмет договора</xs:documentation>
+                            </xs:annotation>
+                            <xs:simpleType>
+                                <xs:restriction base="t:nonEmptyString">
+                                    <xs:maxLength value="200"/>
+                                </xs:restriction>
+                            </xs:simpleType>
+                        </xs:element>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="name" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Номер договора с субподрядчиком</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="500"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="contractDate" type="xs:date">
+                <xs:annotation>
+                    <xs:documentation>Дата заключения договора с субподрядчиком</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="contractSubject">
+                <xs:annotation>
+                    <xs:documentation>Предмет договора</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="price" type="t:unsignedMoney2">
+                <xs:annotation>
+                    <xs:documentation>Цена договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="rubPrice" type="t:money2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Цена договора в рублевом эквиваленте</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="exchangeRate" type="t:decimal3_6" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Курс валюты</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="exchangeRateDate" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата, на которую установлен курс валюты</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="currency" type="t:currencyType">
+                <xs:annotation>
+                    <xs:documentation>Валюта</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="startExecutionDate" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата начала исполнения договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="endExecutionDate" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата окончания исполнения договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="subcontractor" type="supplierMainType" minOccurs="0" maxOccurs="unbounded">
+                <xs:annotation>
+                    <xs:documentation>Сведения о субподрядчике</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="longTermContractVolumes" type="longTermContractVolumesType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Информация об объемах оплаты долгосрочного договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="contractPositions" type="positionListType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Позиции договора с субподрядчиком</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="totalBudget" minOccurs="0" maxOccurs="1" type="t:money2">
+                <xs:annotation>
+                    <xs:documentation>Итого за счёт бюджетных средств</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="attachments" type="t:documentListType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Прикрепленные документы</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="hasOkpdAndOkdpRows" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Признак наличия записей с заполненными ОКПД и ОКДП</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="hasOkpd2Rows" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Признак наличия записей с заполненными ОКПД2</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="signatureAuthorizedBody" type="xs:base64Binary" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Подпись уполномоченного органа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="supplierMainType">
+        <xs:annotation>
+            <xs:documentation>Данные поставщика</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="name">
+                <xs:annotation>
+                    <xs:documentation>Наименование поставщика</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="1000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="shortName" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Сокращенное наименование поставщика</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="1000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="brandName" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Фирменное наименование организации</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:maxLength value="1000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="additionalFullName" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дополнительное полное наименование организации</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:maxLength value="1000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="inn" type="t:innType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>ИНН</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="kpp" type="t:kppType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>КПП</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="okpo" type="t:codeOkpoType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>ОКПО</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="code" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Идентификационный номер</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="200"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="additionalCode" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дополнительный идентификационный номер</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="200"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="additionalInfo" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дополнительная информация о поставщике</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="type" type="t:supplierType">
+                <xs:annotation>
+                    <xs:documentation>Тип</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="provider" type="xs:boolean">
+                <xs:annotation>
+                    <xs:documentation>Признак «Поставщик относится к субъектам малого и среднего предпринимательства»</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="providerCode" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Код признака "Поставщик относится к субъектам малого и среднего предпринимательства" (30 если provider = true)</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="subcontractor" type="xs:boolean">
+                <xs:annotation>
+                    <xs:documentation>Признак «Поставщик должен привлечь к исполнению договора субподрядчиков (соисполнителей) из числа субъектов малого и среднего предпринимательства»</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="subcontractorCode" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Код признака "Поставщик должен привлечь к исполнению договора субподрядчиков (соисполнителей) из числа субъектов малого и среднего предпринимательства" (31 если subcontractor = true)</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="individual" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Признак Индивидуального предпринимателя</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="nonResident" type="xs:boolean">
+                <xs:annotation>
+                    <xs:documentation>Признак «Поставщик - нерезидент РФ»</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="registrationDate" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата постановки на учет в налоговом органе</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="tax" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Признак «Поставщик состоит на учете в налоговых органах РФ»</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="okopf" type="t:codeOkopfType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>ОКОПФ</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="okopfName" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>ОКОПФ</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="200"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="address" type="supplierAddressType">
+                <xs:annotation>
+                    <xs:documentation>Адрес местонахождения</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="addressRf" type="supplierAddressType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Адрес пребывания на территории РФ</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="providerIncludeMSPDate" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>
+                        Дата включения в реестр субъектов малого и среднего предпринимательства
+                    </xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="isInOrder173n" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>
+                        Признак "Первая версия договора опубликована до даты вступления в силу редакции Приказа 173н от 10.06.2019г."
+                    </xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="selfEmployed" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>
+                        Физическое лицо, не являющееся индивидуальным предпринимателем и применяющее специальный налоговый режим «Налог на профессиональный доход»
+                    </xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="longTermContractVolumesType">
+        <xs:annotation>
+            <xs:documentation>Информация об объемах оплаты долгосрочного договора</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="details" type="longTermContractVolumeDetailListType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Информация об объеме оплаты долгосрочного договора за год</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="volume" type="t:money2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Объём оплаты долгосрочного договора за все года исполнения долгосрочного договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="volumeRub" type="t:money2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Объём оплаты долгосрочного договора в рублевом эквиваленте за все года исполнения долгосрочного договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="longTermContractVolumeDetailListType">
+        <xs:annotation>
+            <xs:documentation>Объёмы оплаты долгосрочного договора по годам</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="longTermContractVolumeDetail" type="longTermContractVolumeDetailType" maxOccurs="unbounded">
+                <xs:annotation>
+                    <xs:documentation>Информация об объеме оплаты долгосрочного договора за год</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="longTermContractVolumeDetailType">
+        <xs:annotation>
+            <xs:documentation>Информация об объеме оплаты долгосрочного договора за год</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="year">
+                <xs:annotation>
+                    <xs:documentation>Год планируемого платежа</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:int">
+                        <xs:pattern value="\d{4}"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="summ" type="t:money2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Сумма планируемого платежа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="summRub" type="t:money2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Сумма планируемого платежа в рублевом эквиваленте</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="positionListType">
+        <xs:annotation>
+            <xs:documentation>Позиции договора</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="contractPosition" type="positionType" maxOccurs="unbounded">
+                <xs:annotation>
+                    <xs:documentation>Позиции договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="positionType">
+        <xs:annotation>
+            <xs:documentation>Позиция договора</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="guid" type="t:guidType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Глобальный идентификатор позиции лота</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="name" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Наименование товаров, работ, услуг</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="ordinalNumber" type="xs:int">
+                <xs:annotation>
+                    <xs:documentation>Номер позиции</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:choice>
+                <xs:sequence minOccurs="0">
+                    <xs:element name="okdp" type="t:okdpProductType" minOccurs="0">
+                        <xs:annotation>
+                            <xs:documentation>ОКДП</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                    <xs:element name="okpd" type="t:okpdProductType" minOccurs="0">
+                        <xs:annotation>
+                            <xs:documentation>ОКПД</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                </xs:sequence>
+                <xs:element name="okpd2" type="t:okpd2ProductType" minOccurs="0">
+                    <xs:annotation>
+                        <xs:documentation>ОКПД2</xs:documentation>
+                    </xs:annotation>
+                </xs:element>
+            </xs:choice>
+            <xs:element name="typeObjectPurchase" type="typeObjectPurchaseType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Тип объекта закупки</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="countriesOfOrigin" type="countriesOfOriginType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Страны происхождения товара</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="lotItemNationalRegime" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>При осуществлении закупки был установлен запрет или ограничение закупок товаров, происходящих из иностранных государств, в соответствии с ПП РФ № 1875 от 23 декабря 2024 г.</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="nationalRegime" minOccurs="0" type="nationalRegimeType">
+                <xs:annotation>
+                    <xs:documentation>Подтверждение страны происхождения товара</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="countryManufacturer" type="t:countryType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Страна регистрации производителя товара</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="typeProvision" type="typeProvisionType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Тип финансового обеспечения</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="contractNum" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Реестровый номер контракта 44-ФЗ</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:pattern value="\d{19}"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="contractEndStage" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата окончания этапа контракта 44-ФЗ</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="targetCode" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Код целевой статьи расходов по этапу контракта 44-ФЗ или по субсидии, предоставляемой в целях реализации национальных и федеральных проектов</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:length value="10"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="typeCode" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Код вида расходов по этапу контракта 44-ФЗ или по субсидии, предоставляемой в целях реализации национальных и федеральных проектов</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:int">
+                        <xs:minInclusive value="100"/>
+                        <xs:maxInclusive value="999"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="amountOfBudgetFunds" type="t:money2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Объем финансового обеспечения</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="producerCountry" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Указывается страна производителя товара </xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="impossibleToDetermineAttr" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Невозможно определить количество (объем)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:sequence minOccurs="0">
+                <xs:element name="okei" type="t:okeiProductType">
+                    <xs:annotation>
+                        <xs:documentation>ОКЕИ</xs:documentation>
+                    </xs:annotation>
+                </xs:element>
+                <xs:element name="qty" type="contractPositionQtyType">
+                    <xs:annotation>
+                        <xs:documentation>Количество</xs:documentation>
+                    </xs:annotation>
+                </xs:element>
+            </xs:sequence>
+            <xs:element name="unitPrice" type="t:decimal20_11" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Цена за единицу</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="currency" type="t:currencyType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Валюта</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="exchangeRate" type="t:decimal3_6" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Курс валюты цены за единицу</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="rubUnitPrice" type="t:decimal20_11" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Цена за единицу в рублевом эквиваленте</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="sourceInfo" type="sourceInfoType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Источник сведений о контракте</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="contractPositionLinkType">
+        <xs:annotation>
+            <xs:documentation>Позиция договора(используется в ссылке из сведений об исполнении)</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="guid" type="t:guidType" minOccurs="1">
+                <xs:annotation>
+                    <xs:documentation>Глобальный идентификатор позиции лота</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="name" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Наименование товаров, работ, услуг</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:choice>
+                <xs:sequence minOccurs="0">
+                    <xs:element name="okdp" type="t:okdpProductType" minOccurs="0">
+                        <xs:annotation>
+                            <xs:documentation>ОКДП</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                    <xs:element name="okpd" type="t:okpdProductType" minOccurs="0">
+                        <xs:annotation>
+                            <xs:documentation>ОКПД</xs:documentation>
+                        </xs:annotation>
+                    </xs:element>
+                </xs:sequence>
+                <xs:element name="okpd2" type="t:okpd2ProductType" minOccurs="0">
+                    <xs:annotation>
+                        <xs:documentation>ОКПД2</xs:documentation>
+                    </xs:annotation>
+                </xs:element>
+            </xs:choice>
+            <xs:element name="typeObjectPurchase" type="typeObjectPurchaseType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Тип объекта закупки</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="countriesOfOrigin" type="countriesOfOriginType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Страны происхождения товара</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="countryManufacturer" type="t:countryType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Страна регистрации производителя товара</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="typeProvision" type="typeProvisionType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Тип финансового обеспечения</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="contractNum" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Реестровый номер контракта 44-ФЗ</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:pattern value="\d{19}"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="contractEndStage" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата окончания этапа контракта 44-ФЗ</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="targetCode" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Код целевой статьи расходов по этапу контракта 44-ФЗ или по субсидии, предоставляемой в целях реализации национальных и федеральных проектов</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:length value="10"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="typeCode" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Код вида расходов по этапу контракта 44-ФЗ или по субсидии, предоставляемой в целях реализации национальных и федеральных проектов</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:int">
+                        <xs:minInclusive value="100"/>
+                        <xs:maxInclusive value="999"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="amountOfBudgetFunds" type="t:money2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Объем финансового обеспечения</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:simpleType name="contractPositionQtyType">
+        <xs:annotation>
+            <xs:documentation>Количество товаров 25 цифр для целой части 11 для дробной</xs:documentation>
+        </xs:annotation>
+        <xs:restriction base="xs:decimal">
+            <xs:pattern value="\d{1,25}(\.\d{1,11})?"/>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="contractStatusType">
+        <xs:annotation>
+            <xs:documentation>Статус извещения</xs:documentation>
+        </xs:annotation>
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="F">
+                <xs:annotation>
+                    <xs:documentation>Редактирование</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="P">
+                <xs:annotation>
+                    <xs:documentation>Размещено</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="I">
+                <xs:annotation>
+                    <xs:documentation>Недействительно</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="M">
+                <xs:annotation>
+                    <xs:documentation>Изменение</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="contractCompletingStatusType">
+        <xs:annotation>
+            <xs:documentation>Статус извещения</xs:documentation>
+        </xs:annotation>
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="F">
+                <xs:annotation>
+                    <xs:documentation>Редактирование</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="P">
+                <xs:annotation>
+                    <xs:documentation>Размещено</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="I">
+                <xs:annotation>
+                    <xs:documentation>Недействительно</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="M">
+                <xs:annotation>
+                    <xs:documentation>Изменение</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:complexType name="completingPositionsType">
+        <xs:annotation>
+            <xs:documentation>Сведения об исполнении</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="position" type="completingPositionType" minOccurs="1" maxOccurs="unbounded">
+                <xs:annotation>
+                    <xs:documentation>Позиции сведений об исполнении</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="total" minOccurs="0" maxOccurs="1" type="t:money2">
+                <xs:annotation>
+                    <xs:documentation>Итого</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="totalBudget" minOccurs="0" maxOccurs="1" type="t:money2">
+                <xs:annotation>
+                    <xs:documentation>Итого за счёт бюджетных средств</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="completingPositionType">
+        <xs:annotation>
+            <xs:documentation>Позиция сведений об исполнении</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="ordinal" type="xs:long" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Порядковый номер позиции сведений об исполнении договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="paymentInfos" type="completingPaymentInfosType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Информация об оплате</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="docs" type="completingDocsType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Документы позиции об исполнении</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="completingDocsType">
+        <xs:annotation>
+            <xs:documentation>Документы об исполнении</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="doc" type="docType" minOccurs="1" maxOccurs="unbounded">
+                <xs:annotation>
+                    <xs:documentation>Документы об исполнении</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="completingPaymentInfosType">
+        <xs:annotation>
+            <xs:documentation>Информация об оплате</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="paymentInfo" type="paymentInfoType" minOccurs="1" maxOccurs="unbounded">
+                <xs:annotation>
+                    <xs:documentation>Информация об оплате</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="paymentInfoType">
+        <xs:annotation>
+            <xs:documentation>Информация об оплате</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="ordinal" type="xs:long">
+                <xs:annotation>
+                    <xs:documentation>Номер</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="paymentDate" type="xs:date">
+                <xs:annotation>
+                    <xs:documentation>Дата оплаты</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="price" type="t:unsignedMoney2">
+                <xs:annotation>
+                    <xs:documentation>Сумма оплаты</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="currency" type="t:currencyType">
+                <xs:annotation>
+                    <xs:documentation>Валюта</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="currencyRate" type="t:decimal3_6" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Курс</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="rubPrice" type="t:money2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Сумма оплаты в рублевом эквиваленте</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="prepaid" type="xs:boolean" minOccurs="1">
+                <xs:annotation>
+                    <xs:documentation>Авансовый платеж</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="contractAcceptanceDocs" type="contractAcceptanceDocsType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Соответствие платёжного документа документу(ам) о приемке</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="docType">
+        <xs:annotation>
+            <xs:documentation>Документ об исполнении</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="ordinal" type="xs:long">
+                <xs:annotation>
+                    <xs:documentation>Номер</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="date" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата документа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="code">
+                <xs:annotation>
+                    <xs:documentation>Код документа</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:enumeration value="01">
+                            <xs:annotation>
+                                <xs:documentation>товарная накладная</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="02">
+                            <xs:annotation>
+                                <xs:documentation>товарно-транспортная накладная</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="03">
+                            <xs:annotation>
+                                <xs:documentation>железнодорожная накладная</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="04">
+                            <xs:annotation>
+                                <xs:documentation>авианакладная</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="05">
+                            <xs:annotation>
+                                <xs:documentation>коносамент</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="06">
+                            <xs:annotation>
+                                <xs:documentation>акт о приемке товаров</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="07">
+                            <xs:annotation>
+                                <xs:documentation>акт о приемке товаров, поступившего без счета поставщика</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="08">
+                            <xs:annotation>
+                                <xs:documentation>акт о приемке-передаче объекта основных средств (кроме зданий, сооружений)</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="09">
+                            <xs:annotation>
+                                <xs:documentation>акт о приемке-передаче здания (сооружения)</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="10">
+                            <xs:annotation>
+                                <xs:documentation>акт о приемке-передаче групп объектов основных средств (кроме зданий, сооружений)</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="11">
+                            <xs:annotation>
+                                <xs:documentation>акт о приеме-сдаче отремонтированных, реконструированных модернизированных объектов основных средств</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="12">
+                            <xs:annotation>
+                                <xs:documentation>акт о приемке выполненных работ</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="13">
+                            <xs:annotation>
+                                <xs:documentation>акт приемке законченного строительством объекта</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="18">
+                            <xs:annotation>
+                                <xs:documentation>счет на оплату</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="19">
+                            <xs:annotation>
+                                <xs:documentation>счет-фактура</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="20">
+                            <xs:annotation>
+                                <xs:documentation>акт выполненных работ</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="21">
+                            <xs:annotation>
+                                <xs:documentation>акт о приемке материалов</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="22">
+                            <xs:annotation>
+                                <xs:documentation>акт о завесе тары</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="23">
+                            <xs:annotation>
+                                <xs:documentation>акт об оприходовании тары, не указанной в счете поставщика</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="24">
+                            <xs:annotation>
+                                <xs:documentation>акт о выявлении недостатков выполненных работ (оказанных услуг)</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="25">
+                            <xs:annotation>
+                                <xs:documentation>акт о невыполнении работ (оказании услуг)</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="26">
+                            <xs:annotation>
+                                <xs:documentation>акт - рекламация</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="31">
+                            <xs:annotation>
+                                <xs:documentation>акт о приеме (поступлении) оборудования</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                        <xs:enumeration value="37">
+                            <xs:annotation>
+                                <xs:documentation>прочие документы о приемке</xs:documentation>
+                            </xs:annotation>
+                        </xs:enumeration>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="name" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Наименование документа</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="number" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Номер документа</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="contractPosition" type="contractPositionLinkType" minOccurs="1" maxOccurs="1">
+                <xs:annotation>
+                    <xs:documentation>Позиция договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="longTermContractVolumeDetailInfo" type="longTermContractVolumeDetailInfoType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Соответствие информации об объеме оплаты этапа договора за период</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="okei" type="t:okeiProductType">
+                <xs:annotation>
+                    <xs:documentation>ОКЕИ</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="qty" type="contractPositionQtyType">
+                <xs:annotation>
+                    <xs:documentation>Количество</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="unitPrice" type="t:decimal20_11" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Цена за единицу</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="currency" type="t:currencyType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Валюта</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="exchangeRate" type="t:decimal3_6" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Курс валюты цены за единицу</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="exchangeRateDate" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата, на которую установлен курс валюты</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="rubUnitPrice" type="t:decimal20_11" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Цена за единицу в рублевом эквиваленте</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="prepayment" type="xs:boolean" minOccurs="1">
+                <xs:annotation>
+                    <xs:documentation>Оплата авансом</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="totalRub"  type="t:money2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Сумма по позиции</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="contractDocListType">
+        <xs:annotation>
+            <xs:documentation>Документы договора</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="contractDoc" type="contractDocType" maxOccurs="unbounded">
+                <xs:annotation>
+                    <xs:documentation>Документы договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="contractDocType">
+        <xs:annotation>
+            <xs:documentation>Документ договора</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="confirmingDocCode" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Код документа, подтверждающего основание заключения договора (1 – протокол, составлнный по результатам закупки; 2 – иной документ)</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="1"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="confirmingDocCodeTitle" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Наименование кода документа, подтверждающего основание заключения договора</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="200"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="protocolInfoGuid" type="t:guidType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Глобальный идентификатор сведений о протоколе</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="protocolName" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Наименование протокола</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="additionalInfo" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дополнительная информация</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="500"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="docDate" type="xs:date">
+                <xs:annotation>
+                    <xs:documentation>Дата документа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="docNum" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Номер документа</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="500"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="supplierAddressType">
+        <xs:annotation>
+            <xs:documentation>Адрес поставщика</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="egrulEgripChanged" type="xs:boolean">
+                <xs:annotation>
+                    <xs:documentation>Сведения из ЕГРЮЛ/ЕГРИП изменены</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="country" type="t:countryType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Страна</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="postCode">
+                <xs:annotation>
+                    <xs:documentation>Почтовый индекс</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="7"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="oktmo" type="t:codeOktmoType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>ОКТМО</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="oktmoName" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Наименование по Октмо</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:maxLength value="1000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="region" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Регион</xs:documentation>
+                </xs:annotation>
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="code" type="t:positiveIntegerWithoutSigns">
+                            <xs:annotation>
+                                <xs:documentation>Код региона. </xs:documentation>
+                                <xs:documentation>Для поставщика - резидента элемент обязательный. </xs:documentation>
+                            </xs:annotation>
+                        </xs:element>
+                        <xs:element name="name">
+                            <xs:annotation>
+                                <xs:documentation>Наименование региона</xs:documentation>
+                            </xs:annotation>
+                            <xs:simpleType>
+                                <xs:restriction base="t:nonEmptyString">
+                                    <xs:maxLength value="255"/>
+                                </xs:restriction>
+                            </xs:simpleType>
+                        </xs:element>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="area" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Район</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:maxLength value="255"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="city" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Город</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:maxLength value="255"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="settlement" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Населенный пункт</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:maxLength value="255"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="street" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Улица</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:maxLength value="255"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="email" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Электронная почта</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="200"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="phone" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Телефон</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="200"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="office" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Офис (квартира)</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="255"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="building" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Корпус (строение)</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="50"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="house" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Номер дома (владения)</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="255"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="planningStructure" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Элемент планировочной структуры (ФИАС)</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:maxLength value="255"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="adminDivision" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Элемент административного устройства по ФИАС</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:maxLength value="255"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="kladerType">
+        <xs:annotation>
+            <xs:documentation>КЛАДР</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="kladerCode" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>КЛАДЕР код</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="20"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="fullName">
+                <xs:annotation>
+                    <xs:documentation>Полное наименование адреса</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:simpleType name="baseContractCancellationType">
+        <xs:annotation>
+            <xs:documentation>Код основания расторжения договора</xs:documentation>
+        </xs:annotation>
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="1">
+                <xs:annotation>
+                    <xs:documentation>Соглашение сторон</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="2">
+                <xs:annotation>
+                    <xs:documentation>Судебный акт</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="3">
+                <xs:annotation>
+                    <xs:documentation>Односторонний отказ заказчика от исполнения договора в соответствии с гражданским законодательством</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="4">
+                <xs:annotation>
+                    <xs:documentation>Однстронний отказ поставщика от исполнения договора в соответствии с гражданским законодательствомн</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="baseRejectionDocType">
+        <xs:annotation>
+            <xs:documentation>Код документа-основания расторжения</xs:documentation>
+        </xs:annotation>
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="11">
+                <xs:annotation>
+                    <xs:documentation>Дополнительное соглашение к договору</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="21">
+                <xs:annotation>
+                    <xs:documentation>Судебный акт</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="31">
+                <xs:annotation>
+                    <xs:documentation>Решение заказчика об одностороннем отказе от исполнения договора</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="41">
+                <xs:annotation>
+                    <xs:documentation>Решение поставщика (подрядчика, исполнителя) об одностороннем отказе от исполнения договора</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:complexType name="purchaseNoticeInfoType">
+        <xs:annotation>
+            <xs:documentation>Информация о закупке</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="guid" type="t:guidType">
+                <xs:annotation>
+                    <xs:documentation>Глобальный идентификатор закупки</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="purchaseNoticeNumber" type="t:registrationNumber11Type">
+                <xs:annotation>
+                    <xs:documentation>Регистрационный номер извещения (приглашении)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="publicationDateTime" type="xs:dateTime" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата размещения извещения (приглашении)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="name">
+                <xs:annotation>
+                    <xs:documentation>Название закупки</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="2000"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="сontractCompletingInfoXml" abstract="true">
+        <xs:complexContent>
+            <xs:extension base="t:eisXmlDoc">
+
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:element name="performanceContractInformation">
+        <xs:annotation>
+            <xs:documentation>Сведения о факте исполнения договора</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+            <xs:complexContent>
+                <xs:extension base="сontractCompletingInfoXml">
+                    <xs:sequence>
+                        <xs:element name="performanceContract" maxOccurs="unbounded" type="contractCompletingInfoExportType">
+                            <xs:annotation>
+                                <xs:documentation>Сведения о факте исполнения договора</xs:documentation>
+                            </xs:annotation>
+                        </xs:element>
+                    </xs:sequence>
+                </xs:extension>
+            </xs:complexContent>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="contractCancellationInformation">
+        <xs:annotation>
+            <xs:documentation>Сведения о факте расторжения договора</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+            <xs:complexContent>
+                <xs:extension base="сontractCompletingInfoXml">
+                    <xs:sequence>
+                        <xs:element name="contractCancellation" maxOccurs="unbounded" type="contractCompletingInfoExportType">
+                            <xs:annotation>
+                                <xs:documentation>Сведения о факте исполнения договора</xs:documentation>
+                            </xs:annotation>
+                        </xs:element>
+                    </xs:sequence>
+                </xs:extension>
+            </xs:complexContent>
+        </xs:complexType>
+    </xs:element>
+    <xs:complexType name="contractCompletingInfoExportType">
+        <xs:annotation>
+            <xs:documentation>Сведения о факте исполнения/расторжения договора</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="guid" type="t:guidType">
+                <xs:annotation>
+                    <xs:documentation>guid сведений</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="parentID" type="xs:long" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Идентификатор версии</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="registrationNumber" type="t:contractRegistrationNumberType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Регистрационный номер сведений об исполнении договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="contractRegistrationNumber" type="t:contractRegistrationNumberType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Регистрационный номер сведений о договоре</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="status" type="contractCompletingStatusType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Статус сведений (F - Редактирование, P  - Размещено, I - Недействительно, M  Изменение)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="publicationDate" type="xs:dateTime" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата размещения сведений о завершении договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="placer" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Информация об организации разместившей сведения</xs:documentation>
+                </xs:annotation>
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="inn" type="t:innType">
+                            <xs:annotation>
+                                <xs:documentation>ИНН</xs:documentation>
+                            </xs:annotation>
+                        </xs:element>
+                        <xs:element name="kpp" type="t:kppType">
+                            <xs:annotation>
+                                <xs:documentation>КПП</xs:documentation>
+                            </xs:annotation>
+                        </xs:element>
+                        <xs:element name="ogrn" type="t:ogrnType" minOccurs="0">
+                            <xs:annotation>
+                                <xs:documentation>ОГРН</xs:documentation>
+                            </xs:annotation>
+                        </xs:element>
+                        <xs:element name="name">
+                            <xs:annotation>
+                                <xs:documentation>Наименование организации</xs:documentation>
+                            </xs:annotation>
+                            <xs:simpleType>
+                                <xs:restriction base="t:nonEmptyString">
+                                    <xs:maxLength value="2000"/>
+                                </xs:restriction>
+                            </xs:simpleType>
+                        </xs:element>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="subjectRF" type="t:subjectRFType">
+                <xs:annotation>
+                    <xs:documentation>Код субъекта РФ</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:simpleType name="typeObjectPurchaseType">
+        <xs:annotation>
+            <xs:documentation>Тип объекта закупки</xs:documentation>
+        </xs:annotation>
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="G">
+                <xs:annotation>
+                    <xs:documentation>Товар</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="W">
+                <xs:annotation>
+                    <xs:documentation>Работа</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="S">
+                <xs:annotation>
+                    <xs:documentation>Услуга</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:complexType name="countriesOfOriginType">
+        <xs:annotation>
+            <xs:documentation>Страны происхождения товара</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="country" type="t:countryType" maxOccurs="unbounded">
+                <xs:annotation>
+                    <xs:documentation>Страна происхождения товара</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:simpleType name="typeProvisionType">
+        <xs:annotation>
+            <xs:documentation>Тип финансового обеспечения за счет бюджетных средств</xs:documentation>
+        </xs:annotation>
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="RESOURCES_FZ44">
+                <xs:annotation>
+                    <xs:documentation>За счет средств, предусмотренных контрактом 44-ФЗ</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="RESOURCES_FZ44_NATIONAL_PROJECTS">
+                <xs:annotation>
+                    <xs:documentation>За счет средств, предусмотренных контрактом 44-ФЗ, выделяемых в рамках национальных проектов</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="NATIONAL_PROJECTS_SUBSIDIES">
+                <xs:annotation>
+                    <xs:documentation>За счет средств субсидий, выделяемых в рамках национальных проектов/За счет средств субсидии, предоставляемой в целях реализации национальных и федеральных проектов и (или) комплексного плана модернизации и расширения магистральной инфраструктуры</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="NATIONAL_FEDERAL_PROJECTS_SUBSIDIES">
+                <xs:annotation>
+                    <xs:documentation>За счет средств субсидии, предоставляемой в целях реализации национальных и федеральных проектов и (или) комплексного плана модернизации и расширения магистральной инфраструктуры</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="NO_BUDGET_RESOURCES_FZ44">
+                <xs:annotation>
+                    <xs:documentation>Нет финансирования за счет средств субсидии, предоставляемой в целях реализации национальных и федеральных проектов и (или) комплексного плана модернизации и расширения магистральной инфраструктуры</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="sourceInfoType">
+        <xs:annotation>
+            <xs:documentation>Источник сведений о контракте</xs:documentation>
+        </xs:annotation>
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="PLAN_POSITION">
+                <xs:annotation>
+                    <xs:documentation>Источником является «Позиция плана закупки»</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="CONTRACT_FZ_44">
+                <xs:annotation>
+                    <xs:documentation>Источником является«Контракт из Реестра контрактов 44-ФЗ»</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:complexType name="contractAcceptanceDocsType">
+        <xs:annotation>
+            <xs:documentation>Соответствие платежного документа документу(ам) о приемке</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="contractAcceptanceDoc" type="contractAcceptanceDocType" maxOccurs="unbounded">
+                <xs:annotation>
+                    <xs:documentation>Документ приемки</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="contractAcceptanceDocType">
+        <xs:annotation>
+            <xs:documentation>Документ приемки</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="guidCompletingInfo" type="t:guidType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Глобальный идентификатор сведений об исполнении договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="positionOrdinal" type="xs:long">
+                <xs:annotation>
+                    <xs:documentation>Номер позиции сведений об исполнении</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="docOrdinal" type="xs:long">
+                <xs:annotation>
+                    <xs:documentation>Порядковый номер документа приёмки</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="name" type="xs:string" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Наименование документа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="number" type="xs:string" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Номер документа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="date" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата документа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="executionSupplyType">
+        <xs:annotation>
+            <xs:documentation>Информация об обеспечении исполнения договора</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="type" type="executionSupplyMethodType">
+                <xs:annotation>
+                    <xs:documentation>Способ обеспечения исполнения договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="guaranteeRegNum" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Номер реестровой записи из реестра независимых гарантий</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:maxLength value="20"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="sum" type="xs:decimal">
+                <xs:annotation>
+                    <xs:documentation>Сумма обеспечения</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="currency" type="t:currencyType">
+                <xs:annotation>
+                    <xs:documentation>Валюта</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:simpleType name="executionSupplyMethodType">
+        <xs:annotation>
+            <xs:documentation>Способ обеспечения исполнения договора</xs:documentation>
+        </xs:annotation>
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="INDEPENDENT_GUARANTEE">
+                <xs:annotation>
+                    <xs:documentation>Независимая гарантия</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="FUNDS_ON_ACCOUNT">
+                <xs:annotation>
+                    <xs:documentation>Внесение денежных средств на указанный заказчиком счет</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:complexType name="stageContractPerformanceType">
+        <xs:annotation>
+            <xs:documentation>Информация об этапе исполнения договора</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="stageContractPerformanceGUID" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Guid или идентификатор этапа внешней ИС</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="36"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="stageContractPerformanceID" type="xs:long" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Идентификатор этапа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="stageContractPerformanceNum" type="xs:int" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Номер этапа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="startStageExecutionDate" type="xs:date">
+                <xs:annotation>
+                    <xs:documentation>Дата начала этапа исполнения договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="endStageExecutionDate" type="xs:date">
+                <xs:annotation>
+                    <xs:documentation>Дата окончания этапа исполнения договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="priceStage" type="t:unsignedMoney2">
+                <xs:annotation>
+                    <xs:documentation>Цена этапа в валюте договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="priceStageRub" type="t:unsignedMoney2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Цена этапа в рублевом эквиваленте</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="prepaid" type="prepaidType">
+                <xs:annotation>
+                    <xs:documentation>Размер аванса по этапу</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="paymentSchedule" type="xs:boolean" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Признак "Предусмотрен график оплаты этапа договора"</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="longTermContractVolumes" type="longTermContractVolumesStagedType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Информация об объеме оплаты долгосрочного договора (этапа договора)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:simpleType name="prepaidType">
+        <xs:annotation>
+            <xs:documentation>Размер аванса по этапу</xs:documentation>
+        </xs:annotation>
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="NO">
+                <xs:annotation>
+                    <xs:documentation>Выплата аванса не предусмотрена</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="SUM">
+                <xs:annotation>
+                    <xs:documentation>Указать сумму в валюте договора</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="PERCENT">
+                <xs:annotation>
+                    <xs:documentation>Указать процент от суммы (этапа) договора</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="PAY_VOLUME_PERCENT">
+                <xs:annotation>
+                    <xs:documentation>Указать процент от суммы объема оплаты за период</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:complexType name="longTermContractVolumesStagedType">
+        <xs:annotation>
+            <xs:documentation>Информация об объеме оплаты долгосрочного договора (этапа договора)</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="details" type="longTermContractVolumeStagedDetailListType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Информация об объеме оплаты долгосрочного договора (этапа договора) за год (период)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="volume" type="t:unsignedMoney2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Объём оплаты долгосрочного договора (этапа договора) за все года (периоды) исполнения долгосрочного договора (этапа договора)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="volumeRub" type="t:unsignedMoney2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Объём оплаты долгосрочного договора (этапа договора) в рублевом эквиваленте за все года (периоды) исполнения долгосрочного договора (этапа договора)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="volumePricePrepaidStage" type="t:money2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Объем аванса этапа договора за все периоды</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="volumePricePrepaidStageRub" type="t:money2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Объем аванса этапа договора в рублевом эквиваленте за все периоды</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="longTermContractVolumeStagedDetailListType">
+        <xs:annotation>
+            <xs:documentation>Информация об объеме оплаты долгосрочного договора (этапа договора) за год (период)</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="longTermContractVolumeDetail" type="longTermContractVolumeStagedDetailType" maxOccurs="unbounded">
+                <xs:annotation>
+                    <xs:documentation>Информация об объеме оплаты долгосрочного договора (этапа договора) за год (период)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="longTermContractVolumeStagedDetailType">
+        <xs:annotation>
+            <xs:documentation>Информация об объеме оплаты долгосрочного договора (этапа договора) за год (период)</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="month" type="monthPaymentPeriodType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Квартал/месяц планируемого платежа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="year">
+                <xs:annotation>
+                    <xs:documentation>Год планируемого платежа</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:int">
+                        <xs:pattern value="\d{4}"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="summ" type="t:unsignedMoney2">
+                <xs:annotation>
+                    <xs:documentation>Сумма в валюте договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="summRub" type="t:unsignedMoney2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Сумма в рублевом эквиваленте</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="summPrepaidPercent" type="t:percentType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Сумма аванса в процентах</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="summPrepaid" type="t:unsignedMoney2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Сумма аванса в валюте договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="summPrepaidRub" type="t:unsignedMoney2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Сумма аванса в рублевом эквиваленте</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:simpleType name="monthPaymentPeriodType">
+        <xs:annotation>
+            <xs:documentation>Квартал/месяц планируемого платежа</xs:documentation>
+        </xs:annotation>
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="1">
+                <xs:annotation>
+                    <xs:documentation>январь</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="2">
+                <xs:annotation>
+                    <xs:documentation>февраль</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="3">
+                <xs:annotation>
+                    <xs:documentation>март</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="4">
+                <xs:annotation>
+                    <xs:documentation>апрель</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="5">
+                <xs:annotation>
+                    <xs:documentation>май</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="6">
+                <xs:annotation>
+                    <xs:documentation>июнь</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="7">
+                <xs:annotation>
+                    <xs:documentation>июль</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="8">
+                <xs:annotation>
+                    <xs:documentation>август</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="9">
+                <xs:annotation>
+                    <xs:documentation>сентябрь</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="10">
+                <xs:annotation>
+                    <xs:documentation>октябрь</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="11">
+                <xs:annotation>
+                    <xs:documentation>ноябрь</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="12">
+                <xs:annotation>
+                    <xs:documentation>декабрь</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="1-3">
+                <xs:annotation>
+                    <xs:documentation>I квартал</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="4-6">
+                <xs:annotation>
+                    <xs:documentation>II квартал</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="7-9">
+                <xs:annotation>
+                    <xs:documentation>III квартал</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="7-9">
+                <xs:annotation>
+                    <xs:documentation>III квартал</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="10-12">
+                <xs:annotation>
+                    <xs:documentation>IV квартал</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:complexType name="stageContractPerformanceInfo">
+        <xs:annotation>
+            <xs:documentation>Информация об этапе исполнения договора</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="stageContractPerformanceGUID" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Guid или идентификатор этапа внешней ИС</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="36"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="stageContractPerformanceID" type="xs:long" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Идентификатор этапа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="startStageExecutionDate" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата начала этапа исполнения договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="endStageExecutionDate" type="xs:date" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Дата окончания этапа исполнения договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="volume" type="t:unsignedMoney2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Объём оплаты долгосрочного договора (этапа договора) за все года (периоды) исполнения долгосрочного договора (этапа договора)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="volumeRub" type="t:unsignedMoney2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Объём оплаты долгосрочного договора (этапа договора) в рублевом эквиваленте за все года (периоды) исполнения долгосрочного договора (этапа договора)</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="volumePricePrepaidStage" type="t:money2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Объем аванса этапа договора за все периоды</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="volumePricePrepaidStageRub" type="t:money2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Объем аванса этапа договора в рублевом эквиваленте за все периоды</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="priceStage" type="t:unsignedMoney2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Цена этапа в валюте договора</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="priceStageRub" type="t:unsignedMoney2" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Цена этапа в рублевом эквиваленте</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="prepaid" type="prepaidType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Размер аванса по этапу</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="longTermContractVolumeDetailInfoType">
+        <xs:annotation>
+            <xs:documentation>Соответствие информации об объеме оплаты этапа договора за период</xs:documentation>
+        </xs:annotation>
+        <xs:sequence>
+            <xs:element name="month" type="monthPaymentPeriodType" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Квартал/месяц планируемого платежа</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="year">
+                <xs:annotation>
+                    <xs:documentation>Год планируемого платежа</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="xs:int">
+                        <xs:pattern value="\d{4}"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="nationalRegimeType">
+        <xs:sequence>
+            <xs:element name="registryType" type="nationalRegimeRegistryType">
+                <xs:annotation>
+                    <xs:documentation>Тип реестра</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+            <xs:element name="regNumber">
+                <xs:annotation>
+                    <xs:documentation>Номер реестровой записи</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base="t:nonEmptyString">
+                        <xs:maxLength value="100"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="score" minOccurs="0">
+                <xs:annotation>
+                    <xs:documentation>Совокупное количество баллов за выполнение (освоение) на территории страны происхождения товара операций (условий) производства</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:restriction base='xs:decimal'>
+                        <xs:totalDigits value='20'/>
+                        <xs:fractionDigits value='10'/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:simpleType name="nationalRegimeRegistryType">
+        <xs:annotation>
+            <xs:documentation>Тип реестра</xs:documentation>
+        </xs:annotation>
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="NSI_NP_RRPP">
+                <xs:annotation>
+                    <xs:documentation>Реестр российской промышленной продукции</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="NSI_NP_RRPO">
+                <xs:annotation>
+                    <xs:documentation>Реестр российского программного обеспечения</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="NSI_NP_ERPP">
+                <xs:annotation>
+                    <xs:documentation>Евразийский реестр промышленных товаров государств - членов ЕВРАЗЭС</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+            <xs:enumeration value="NSI_NP_ERPO">
+                <xs:annotation>
+                    <xs:documentation>Реестр евразийского программного обеспечения</xs:documentation>
+                </xs:annotation>
+            </xs:enumeration>
+        </xs:restriction>
+    </xs:simpleType>
+</xs:schema>

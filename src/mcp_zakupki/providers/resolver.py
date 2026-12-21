@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Awaitable, Callable
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from ..config import AppConfig
 from ..errors import (
@@ -29,9 +29,11 @@ from ..errors import (
     ParseError,
     ProviderUnavailableError,
     RateLimitedError,
+    ValidationError,
 )
-from .base import BaseProvider, ProviderCapability
+from .base import KNOWN_PROVIDERS, BaseProvider, ProviderCapability
 from .damia import DamiaProvider
+from .eis_official import EisOfficialProvider
 from .eis_public import EisPublicProvider
 from .gosplan import GosplanProvider
 from .navodki import NavodkiProvider
@@ -49,6 +51,7 @@ _REMOVED_PROVIDERS = frozenset({"html_fallback"})
 
 _BUILTIN_BUILDERS: dict[str, Callable[[AppConfig], BaseProvider]] = {
     "eis_public": lambda cfg: EisPublicProvider(cfg),
+    "eis_official": lambda cfg: EisOfficialProvider(cfg),
     "damia": lambda cfg: DamiaProvider(cfg),
     "gosplan": lambda cfg: GosplanProvider(cfg),
     "navodki": lambda cfg: NavodkiProvider(cfg),
@@ -127,6 +130,7 @@ class ProviderResolver:
         ogrn: str | None,
         period_from: str | None,
         period_to: str | None,
+        provider_name: str | None = None,
     ) -> OrgHistorySummary:
         return await self._run(
             ProviderCapability.CUSTOMER_HISTORY,
@@ -134,6 +138,7 @@ class ProviderResolver:
             lambda p: p.get_customer_history(
                 inn=inn, ogrn=ogrn, period_from=period_from, period_to=period_to
             ),
+            provider_name=provider_name,
         )
 
     async def get_supplier_stats(
@@ -143,6 +148,7 @@ class ProviderResolver:
         ogrn: str | None,
         period_from: str | None,
         period_to: str | None,
+        provider_name: str | None = None,
     ) -> OrgHistorySummary:
         return await self._run(
             ProviderCapability.SUPPLIER_STATS,
@@ -150,6 +156,37 @@ class ProviderResolver:
             lambda p: p.get_supplier_stats(
                 inn=inn, ogrn=ogrn, period_from=period_from, period_to=period_to
             ),
+            provider_name=provider_name,
+        )
+
+    async def search_contracts(
+        self,
+        *,
+        inn: str | None = None,
+        ogrn: str | None = None,
+        reg_number: str | None = None,
+        law_type: list[Any] | None = None,
+        limit: int = 20,
+        region: str | None = None,
+        date_from: str | None = None,
+        date_to: str | None = None,
+        provider_name: str | None = None,
+    ) -> list[Any]:
+        """Контракты и договоры закупки из реестров ЕИС."""
+        return await self._run(
+            ProviderCapability.CONTRACTS,
+            "search_contracts",
+            lambda p: p.search_contracts(
+                inn=inn,
+                ogrn=ogrn,
+                reg_number=reg_number,
+                law_type=law_type,
+                limit=limit,
+                region=region,
+                date_from=date_from,
+                date_to=date_to,
+            ),
+            provider_name=provider_name,
         )
 
     # ---- internal ------------------------------------------------------
@@ -164,11 +201,15 @@ class ProviderResolver:
     ) -> T:
         attempted: list[dict[str, str]] = []
         last_exc: Exception | None = None
+        matched_name = False
+        matched_capability = False
         for provider in self._chain:
             if provider_name is not None and provider.name != provider_name:
                 continue
+            matched_name = True
             if not (provider.info.capabilities & capability):
                 continue
+            matched_capability = True
             if provider.info.requires_auth and not provider.is_configured:
                 attempted.append(
                     {"provider": provider.name, "reason": "not_configured"}
@@ -199,6 +240,26 @@ class ProviderResolver:
                 )
                 last_exc = exc
                 continue
+        if provider_name is not None and not matched_name:
+            raise ValidationError(
+                f"Провайдер {provider_name!r} не найден в цепочке "
+                f"{','.join(p.name for p in self._chain)}. "
+                "Добавьте его в MCP_ZAKUPKI_PROVIDERS или в --providers.",
+                details={
+                    "provider": provider_name,
+                    "chain": [p.name for p in self._chain],
+                    "known": list(KNOWN_PROVIDERS),
+                },
+            )
+        if provider_name is not None and not matched_capability:
+            raise ValidationError(
+                f"Провайдер {provider_name!r} не умеет операцию {op_name!r}.",
+                details={
+                    "provider": provider_name,
+                    "operation": op_name,
+                    "capability": capability.name,
+                },
+            )
         if isinstance(last_exc, ProviderUnavailableError) and last_exc.message_ru:
             raise ProviderUnavailableError(
                 last_exc.message_ru,

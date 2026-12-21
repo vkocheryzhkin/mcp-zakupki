@@ -22,11 +22,21 @@ def require_atomno_key_for_analytics(ctx: ServiceContext) -> None:
 
 
 async def enforce_byok_if_needed(ctx: ServiceContext) -> None:
-    """Дневной лимит BYOK без Atomno-ключа (search/get_tender)."""
+    """Дневной лимит запросов без Atomno-ключа.
+
+    По умолчанию лимита нет (`byok_daily_limit = 0`) — проверка ничего не
+    блокирует. Лимит включается оператором через
+    `MCP_ZAKUPKI_BYOK_DAILY_LIMIT`.
+    """
     if ctx.config.hosted_mode_enabled:
+        return
+    limit = ctx.config.byok_daily_limit
+    if limit <= 0:
+        limit = DEFAULT_BYOK_DAILY_LIMIT
+    if limit <= 0:
         return
     await enforce_byok_daily_limit(
         ctx.cache,
-        limit=ctx.config.byok_daily_limit or DEFAULT_BYOK_DAILY_LIMIT,
+        limit=limit,
         has_atomno_key=ctx.config.hosted_mode_enabled,
     )

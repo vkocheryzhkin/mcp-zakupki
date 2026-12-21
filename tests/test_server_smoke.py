@@ -22,6 +22,7 @@ async def test_tools_registered() -> None:
         "ping",
         "search_tenders",
         "get_tender",
+        "get_contracts",
         "get_customer_history",
         "get_supplier_stats",
         "lookup_okpd2",
