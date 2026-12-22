@@ -13,15 +13,19 @@ import re
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from selectolax.parser import HTMLParser, Node
 
 from ..config import AppConfig
 from ..errors import NotFoundError, ParseError, ProviderUnavailableError, ValidationError
 from ..schemas import (
+    CONTRACT_STATUS_ORDER,
     ContractCard,
+    ContractStatus,
     Customer,
+    DocumentCard,
+    DocumentSearchFilter,
     LawType,
     OrgHistorySummary,
     Platform,
@@ -39,6 +43,13 @@ from .eis_notice_xml import (
     parse_notice_xml,
     print_links_223,
     public_eis_url,
+)
+from .eis_official.subsystems import (
+    PRIZ,
+    RD223,
+    RGK,
+    RI223,
+    default_document_type,
 )
 from .eis_regions import REGION_NAMES, normalize_customer_regions
 from .html_fallback import (
@@ -60,6 +71,13 @@ _NO_RECORDS_RE = re.compile(
     r"Поиск не дал результатов|noRecords",
     re.IGNORECASE,
 )
+#: Ссылка «контракты заказчика» в карточке организации: параметр
+#: `customerIdOrg` — единственный способ отобрать контракты 44-ФЗ по ИНН.
+_CUSTOMER_REGISTRY_LINK_RE = re.compile(
+    r'href="(/epz/contract/search/results\.html\?[^"]*)"'
+)
+#: Сколько страниц выдачи перебираем, когда фильтр статуса применяется локально.
+_STATUS_SCAN_PAGES = 3
 _PRICE_RE = re.compile(
     r"([\d\s\u00a0]+(?:[.,]\d{1,2})?)\s*(?:₽|руб)",
     re.IGNORECASE,
@@ -102,7 +120,7 @@ class EisPublicProvider(BaseProvider):
             | ProviderCapability.TENDER_DETAILS
             | ProviderCapability.CUSTOMER_HISTORY
             | ProviderCapability.SUPPLIER_STATS
-            | ProviderCapability.CONTRACTS,
+            | ProviderCapability.DOCUMENTS,
             requires_auth=False,
         )
 
@@ -208,32 +226,36 @@ class EisPublicProvider(BaseProvider):
             ) from exc
         return parse_notice_xml(text, summary, include_documents=include_documents)
 
-    async def search_contracts(
+    async def _search_registry_contracts(
         self,
         *,
         inn: str | None = None,
         ogrn: str | None = None,
         reg_number: str | None = None,
+        query: str | None = None,
         law_type: list[LawType] | None = None,
         limit: int = 20,
+        page: int = 1,
         region: str | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
+        price_min_rub: float | None = None,
+        price_max_rub: float | None = None,
+        contract_date_from: str | None = None,
+        contract_date_to: str | None = None,
+        publish_date_from: str | None = None,
+        publish_date_to: str | None = None,
+        status: list[ContractStatus] | None = None,
     ) -> list[ContractCard]:
         """Поиск контрактов (44-ФЗ) и договоров закупки (223-ФЗ).
 
         Публичные реестры ЕИС:
         `epz/contract/search/results.html` (44-ФЗ) и
         `epz/contractfz223/search/results.html` (223-ФЗ).
-
-        Реестры ищутся по заказчику (ИНН/ОГРН) или реестровому номеру;
-        параметры региона и периода здесь не применяются — они нужны
-        машинному каналу, который отбирает по региону и дате.
         """
-        ident = inn or ogrn or reg_number
+        ident = inn or ogrn or reg_number or query
         if not ident:
             raise ValidationError(
-                "ЕИС: для поиска контрактов нужен ИНН, ОГРН или реестровый номер.",
+                "ЕИС: для поиска контрактов нужен ИНН, ОГРН, реестровый номер "
+                "или поисковый запрос.",
                 details={"provider": "eis_public"},
             )
         laws = law_type or [LawType.FZ_44, LawType.FZ_223]
@@ -245,19 +267,183 @@ class EisPublicProvider(BaseProvider):
                 path = _CONTRACT223_SEARCH_PATH
             else:
                 continue
-            html = await self._http.get_text(
-                f"{_EIS_BASE}{path}",
-                provider_name=self.info.label,
-                params={
-                    "searchString": ident,
-                    "morphology": "on",
-                    "pageNumber": "1",
-                    "recordsPerPage": f"_{max(1, min(50, limit))}",
-                },
-                headers=_HTML_HEADERS,
+            # Отбор по заказчику в реестре 44-ФЗ делается не поиском по
+            # строке, а параметром `customerIdOrg` — ссылкой из карточки
+            # организации. Поиск по ИНН в `searchString` результата не даёт.
+            customer_id = None
+            if law == LawType.FZ_44 and (inn or ogrn) and not reg_number:
+                customer_id = await self._customer_id_org(inn or ogrn or "")
+                if customer_id is None:
+                    logger.info(
+                        "ЕИС: заказчик %s не найден в реестре организаций — "
+                        "отбор по ИНН в реестре контрактов 44-ФЗ невозможен.",
+                        inn or ogrn,
+                    )
+            # ЕИС игнорирует фильтр статуса на сервере, поэтому при его
+            # использовании просматриваем несколько страниц выдачи и отбираем
+            # статус уже у себя.
+            pages = _STATUS_SCAN_PAGES if status else 1
+            per_page = 50 if status else max(1, min(50, limit))
+            for offset in range(pages):
+                params = _contract_search_params(
+                    law=law,
+                    search=ident,
+                    page=page + offset,
+                    limit=per_page,
+                    region=region,
+                    price_min=price_min_rub,
+                    price_max=price_max_rub,
+                    contract_date_from=contract_date_from,
+                    contract_date_to=contract_date_to,
+                    publish_date_from=publish_date_from,
+                    publish_date_to=publish_date_to,
+                    status=status,
+                    customer_id_org=customer_id,
+                )
+                html = await self._http.get_text(
+                    f"{_EIS_BASE}{path}",
+                    provider_name=self.info.label,
+                    params=params,
+                    headers=_HTML_HEADERS,
+                )
+                found = parse_contracts_html(html, law_type=law)
+                if status:
+                    found = [
+                        card
+                        for card in found
+                        if any(_status_matches(card.status, wanted) for wanted in status)
+                    ]
+                cards.extend(found)
+                if not found:
+                    break
+        unique: list[ContractCard] = []
+        seen: set[str] = set()
+        for card in cards:
+            if card.reg_number in seen:
+                continue
+            seen.add(card.reg_number)
+            unique.append(card)
+        start = max(0, page - 1) * max(1, limit)
+        return unique[start : start + max(1, limit)]
+
+    async def _customer_id_org(self, ident: str) -> str | None:
+        """Отбор заказчика для реестра контрактов 44-ФЗ (`customerIdOrg`).
+
+        Реестр 44-ФЗ отбирает заказчика не поиском по строке, а параметром
+        `customerIdOrg` — значением из ссылки «контракты» в карточке
+        организации. Значение содержит наименование, коды СПЗ, ИНН, КПП и
+        ОГРН, поэтому собирается из самой карточки, а не выдумывается.
+        """
+        if not ident:
+            return None
+        html = await self._http.get_text(
+            f"{_EIS_BASE}{_ORG_SEARCH_PATH}",
+            provider_name=self.info.label,
+            params={"searchString": ident, "morphology": "on"},
+            headers=_HTML_HEADERS,
+        )
+        match = _CUSTOMER_REGISTRY_LINK_RE.search(html)
+        if match is None:
+            return None
+        return _customer_id_org_value(match.group(1))
+
+    async def search_documents(
+        self,
+        filter_: DocumentSearchFilter,
+    ) -> list[DocumentCard]:
+        """Документы ЕИС из публичных реестров.
+
+        Подсистемы РГК и РД223 — это реестры контрактов и договоров
+        закупки; извещения (ПРИЗ, РИ223) публичный сайт отдаёт через
+        `/epz/order/extendedsearch/results.html`, и там карточка извещения
+        уже разобрана в `Tender`.
+        """
+        subsystem = filter_.subsystem
+        if subsystem in (PRIZ, RI223):
+            return await self._search_notice_documents(filter_)
+        cards = await self._search_registry_documents(filter_)
+        if not filter_.reg_number:
+            return cards
+        exact = [
+            card for card in cards if card.reg_number == filter_.reg_number
+        ]
+        return exact or cards
+
+    async def _search_notice_documents(
+        self,
+        filter_: DocumentSearchFilter,
+    ) -> list[DocumentCard]:
+        """Извещения о закупке (ПРИЗ, РИ223) как документы ЕИС."""
+        laws = list(filter_.law_type) or [LawType.FZ_44, LawType.FZ_223]
+        result = await self.search_tenders(
+            TenderSearchFilter(
+                law_type=laws,
+                query=filter_.query,
+                regions=[filter_.region] if filter_.region else [],
+                customer_inn=filter_.customer_inn,
+                customer_ogrn=filter_.customer_ogrn,
+                price_min_rub=filter_.price_min_rub,
+                price_max_rub=filter_.price_max_rub,
+                publish_date_from=filter_.publish_date_from,
+                publish_date_to=filter_.publish_date_to,
+                limit=filter_.limit,
             )
-            cards.extend(parse_contracts_html(html, law_type=law))
-        return cards[: max(1, limit)]
+        )
+        cards: list[DocumentCard] = []
+        for tender in result.tenders:
+            cards.append(_notice_document_card(tender, filter_.subsystem))
+        return cards
+
+    async def _search_registry_documents(
+        self,
+        filter_: DocumentSearchFilter,
+    ) -> list[DocumentCard]:
+        """Реестры контрактов (РГК) и договоров закупки (РД223)."""
+        laws = list(filter_.law_type) or [LawType.FZ_44, LawType.FZ_223]
+        if filter_.subsystem == RGK:
+            laws = [law for law in laws if law == LawType.FZ_44] or [LawType.FZ_44]
+        elif filter_.subsystem == RD223:
+            laws = [law for law in laws if law == LawType.FZ_223] or [LawType.FZ_223]
+        cards = await self._search_registry_contracts(
+            inn=filter_.customer_inn,
+            ogrn=filter_.customer_ogrn,
+            reg_number=filter_.reg_number,
+            query=filter_.query,
+            law_type=laws,
+            limit=filter_.limit,
+            page=filter_.page,
+            region=filter_.region,
+            price_min_rub=filter_.price_min_rub,
+            price_max_rub=filter_.price_max_rub,
+            publish_date_from=filter_.publish_date_from,
+            publish_date_to=filter_.publish_date_to,
+            status=filter_.status,
+        )
+        return [_registry_document_card(card) for card in cards]
+
+    async def get_document(
+        self,
+        reg_number: str,
+        *,
+        subsystem: str | None = None,
+        document_type: str | None = None,
+    ) -> DocumentCard:
+        """Карточка документа ЕИС по реестровому номеру."""
+        if subsystem in (PRIZ, RI223):
+            tender = await self.get_tender(reg_number)
+            return _notice_document_card(tender, subsystem)
+        cards = await self._search_registry_contracts(
+            reg_number=reg_number,
+            limit=1,
+            law_type=_laws_for_subsystem(subsystem),
+        )
+        for card in cards:
+            if card.reg_number == reg_number:
+                return _registry_document_card(card)
+        raise NotFoundError(
+            f"Документ {reg_number} не найден в реестрах ЕИС.",
+            details={"reg_number": reg_number, "provider": "eis_public"},
+        )
 
     async def get_customer_history(
         self,
@@ -487,6 +673,206 @@ def _parse_search_cards(tree: HTMLParser) -> list[Tender]:
             )
         tenders.setdefault(tender.reg_number, tender)
     return list(tenders.values())
+
+
+def _eis_date(value: str | None) -> str | None:
+    """Дата в формате фильтров ЕИС (ДД.ММ.ГГГГ)."""
+    if not value:
+        return None
+    parsed = _parse_day(value)
+    if parsed is None:
+        try:
+            parsed = date.fromisoformat(value[:10])
+        except ValueError:
+            return None
+    return parsed.strftime("%d.%m.%Y")
+
+
+def _eis_number(value: float | None) -> str | None:
+    """Число для фильтров ЕИС.
+
+    Фильтр цены в реестре контрактов работает только с числом через точку
+    (с запятой параметр молча игнорируется) — это проверено на живом ЕИС.
+    """
+    if value is None:
+        return None
+    return f"{value:.2f}"
+
+
+def _status_matches(card_status: str, wanted: ContractStatus) -> bool:
+    """Совпадение статуса карточки с фильтром.
+
+    ЕИС отдаёт три статуса: «Исполнение», «Исполнение завершено»,
+    «Исполнение прекращено». Причина прекращения (расторжение или
+    окончание срока) в карточке реестра не указана, поэтому прекращённый
+    контракт подходит под оба варианта фильтра.
+    """
+    text = (card_status or "").strip().casefold()
+    if wanted == ContractStatus.EXECUTION:
+        return text == "исполнение"
+    if wanted == ContractStatus.COMPLETED:
+        return text == "исполнение завершено"
+    return "прекращено" in text
+
+
+def _laws_for_subsystem(subsystem: str | None) -> list[LawType]:
+    """Законы, соответствующие подсистеме ЕИС."""
+    if subsystem == RGK:
+        return [LawType.FZ_44]
+    if subsystem == RD223:
+        return [LawType.FZ_223]
+    return [LawType.FZ_44, LawType.FZ_223]
+
+
+def _notice_document_card(tender: Tender, subsystem: str | None) -> DocumentCard:
+    """Извещение о закупке как документ ЕИС."""
+    sub = subsystem or (PRIZ if tender.law_type == LawType.FZ_44 else RI223)
+    return DocumentCard(
+        subsystem=sub,
+        document_type=default_document_type(sub) or "",
+        document_name=_DOCUMENT_NAMES.get(sub, ""),
+        reg_number=tender.reg_number,
+        law_type=tender.law_type,
+        title=tender.title,
+        customer=tender.customer,
+        supplier=tender.winner.short_name if tender.winner else None,
+        supplier_inn=tender.winner.inn if tender.winner else None,
+        price_rub=tender.price_initial_rub,
+        status=str(tender.status),
+        publish_date=tender.publish_date_only,
+        url_eis=tender.url_eis,
+        fetched_at=tender.fetched_at,
+        source_provider=tender.source_provider,
+    )
+
+
+def _registry_document_card(card: ContractCard) -> DocumentCard:
+    """Карточка реестра контрактов/договоров как документ ЕИС."""
+    sub = RGK if card.law_type == LawType.FZ_44 else RD223
+    return DocumentCard(
+        subsystem=sub,
+        document_type=default_document_type(sub) or "",
+        document_name=_DOCUMENT_NAMES.get(sub, ""),
+        reg_number=card.reg_number,
+        law_type=card.law_type,
+        title=card.subject,
+        contract_number=card.contract_number,
+        customer=card.customer,
+        supplier=card.supplier,
+        supplier_inn=card.supplier_inn,
+        price_rub=card.price_rub,
+        status=card.status,
+        publish_date=card.published_date,
+        signed_date=card.signed_date,
+        execution_period=card.execution_period,
+        updated_date=card.updated_date,
+        url_eis=card.url_eis,
+        fetched_at=card.fetched_at,
+        source_provider=card.source_provider,
+    )
+
+
+#: Наименования подсистем ЕИС по-русски (для карточки документа).
+_DOCUMENT_NAMES: dict[str, str] = {
+    PRIZ: "Извещение о закупке 44-ФЗ",
+    RI223: "Извещение о закупке 223-ФЗ",
+    RGK: "Информация о заключённом контракте 44-ФЗ",
+    RD223: "Договор закупки 223-ФЗ",
+}
+
+
+def _customer_id_org_value(href: str) -> str | None:
+    """Значение `customerIdOrg` из ссылки на реестр контрактов.
+
+    В разметке ЕИС амперсанды экранированы (`&amp;`), а пробелы в
+    наименовании заказчика — плюсами, поэтому значение вырезается напрямую
+    и разэкранируется.
+    """
+    marker = "customerIdOrg="
+    index = href.find(marker)
+    if index == -1:
+        return None
+    tail = href[index + len(marker) :]
+    for separator in ("&amp;", "&"):
+        cut = tail.find(separator)
+        if cut != -1:
+            tail = tail[:cut]
+            break
+    value = unquote(tail.replace("+", " ")).strip()
+    return value or None
+
+
+def _contract_search_params(
+    *,
+    law: LawType,
+    search: str,
+    page: int,
+    limit: int,
+    region: str | None,
+    price_min: float | None,
+    price_max: float | None,
+    contract_date_from: str | None,
+    contract_date_to: str | None,
+    publish_date_from: str | None,
+    publish_date_to: str | None,
+    status: list[ContractStatus] | None,
+    customer_id_org: str | None = None,
+) -> dict[str, Any]:
+    """Параметры запроса к реестру контрактов ЕИС.
+
+    У 44-ФЗ и 223-ФЗ фильтры называются по-разному, поэтому словари
+    строятся раздельно.
+    """
+    params: dict[str, Any] = {
+        "searchString": search,
+        "morphology": "on",
+        "pageNumber": str(max(1, page)),
+        "recordsPerPage": f"_{max(1, min(50, limit))}",
+        "sortBy": "UPDATE_DATE",
+        "sortDirection": "false",
+    }
+    if law == LawType.FZ_44:
+        params["fz44"] = "on"
+        params["showLotsInfoHidden"] = "false"
+        if customer_id_org:
+            params["customerIdOrg"] = customer_id_org
+            params["searchString"] = ""
+        if region:
+            kladr = ",".join(f"{code}000000000" for code in _region_codes(region))
+            params["customerPlace"] = kladr
+            params["customerPlaceCodes"] = kladr
+        if price_min is not None:
+            params["contractPriceFrom"] = _eis_number(price_min)
+        if price_max is not None:
+            params["contractPriceTo"] = _eis_number(price_max)
+        if contract_date_from:
+            params["contractDateFrom"] = _eis_date(contract_date_from)
+        if contract_date_to:
+            params["contractDateTo"] = _eis_date(contract_date_to)
+        prefix = "contractStageList"
+    else:
+        if price_min is not None:
+            params["priceFrom"] = _eis_number(price_min)
+        if price_max is not None:
+            params["priceTo"] = _eis_number(price_max)
+        if contract_date_from:
+            params["contract223DateFrom"] = _eis_date(contract_date_from)
+        if contract_date_to:
+            params["contract223DateTo"] = _eis_date(contract_date_to)
+        prefix = "statuses"
+    if publish_date_from:
+        params["publishDateFrom"] = _eis_date(publish_date_from)
+    if publish_date_to:
+        params["publishDateTo"] = _eis_date(publish_date_to)
+    for wanted in status or []:
+        index = CONTRACT_STATUS_ORDER.index(wanted)
+        params[f"{prefix}_{index}"] = "on"
+    return params
+
+
+def _region_codes(region: str) -> list[str]:
+    """Коды регионов КЛАДР из строки «66,77»."""
+    return [code.strip().zfill(2) for code in str(region).split(",") if code.strip()]
 
 
 def parse_contracts_html(html: str, *, law_type: LawType = LawType.FZ_44) -> list[ContractCard]:

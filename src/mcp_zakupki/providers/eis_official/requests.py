@@ -278,15 +278,66 @@ def build_ip_get_docs_by_reestr_number(
 def build_ip_get_nsi(
     sender: str | None = None,
     *,
-    nsi_code: str,
+    nsi_code: str | None = None,
+    nsi_code_223: str | None = None,
     nsi_kind: str = "all",
     mode: str = MODE_PROD,
 ) -> dict[str, Any]:
-    """`getNsiRequest` канала токена (справочник ЕИС)."""
+    """`getNsiRequest` канала токена (справочник ЕИС).
+
+    Справочники 44-ФЗ и 223-ФЗ — разные ветки выбора (`nsiCode44` /
+    `nsiCode223`), причём схема задаёт их как `xs:choice`: код справочника
+    ровно один. Код 223-ФЗ берётся из справочника `nsiAllList` ветки 223.
+    """
+    if bool(nsi_code) == bool(nsi_code_223):
+        raise ValueError(
+            "Код справочника ЕИС: нужен ровно один — nsi_code (44-ФЗ) "
+            "или nsi_code_223 (223-ФЗ)."
+        )
+    selection: dict[str, Any] = {"nsiKind": nsi_kind}
+    if nsi_code:
+        selection["nsiCode44"] = nsi_code
+    else:
+        selection["nsiCode223"] = nsi_code_223
     return {
         "index": build_index(sender, mode=mode),
-        "selectionParams": {"nsiCode44": nsi_code, "nsiKind": nsi_kind},
+        "selectionParams": selection,
     }
+
+
+def build_ip_get_ea_docs(
+    sender: str | None = None,
+    *,
+    org_region: str | None = None,
+    spz_code: str | None = None,
+    exact_date: str | None = None,
+    contract_reg_number: str | None = None,
+    mode: str = MODE_PROD,
+) -> dict[str, Any]:
+    """`getEADocsRequest` канала токена.
+
+    Отбор по организации-владельцу: `orgOwnerInfo/regNum` — код по СПЗ
+    (11 цифр, тип `spzNumType`); кодам СПЗ соответствуют записи справочника
+    `nsiOrganization`.
+    """
+    selection: dict[str, Any] = {}
+    if org_region or exact_date:
+        period: dict[str, Any] = {}
+        if exact_date:
+            period["exactDate"] = exact_date
+        if org_region:
+            period["orgRegion"] = org_region
+        selection["periodInfo"] = period
+    if spz_code:
+        selection.setdefault("periodInfo", {})["orgOwnerInfo"] = {"regNum": spz_code}
+    if contract_reg_number:
+        selection["contractRegNum"] = contract_reg_number
+    if not selection:
+        raise ValueError(
+            "getEADocs: нужен хотя бы один параметр отбора — код СПЗ, "
+            "регион с датой или реестровый номер контракта."
+        )
+    return {"index": build_index(sender, mode=mode), "selectionParams": selection}
 
 
 __all__ = [
@@ -302,6 +353,7 @@ __all__ = [
     "SUBSYSTEM_RI_223",
     "build_get_analytical_reports",
     "build_get_docs_particular",
+    "build_ip_get_ea_docs",
     "build_get_nsi",
     "build_get_public_docs_by_reg_number",
     "build_index",

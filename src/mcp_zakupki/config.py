@@ -80,6 +80,11 @@ class ProvidersConfig:
     eis_proxy: str | None = None
     # PROD — промышленная эксплуатация ЕИС, TEST — тестовые данные.
     eis_mode: str = "PROD"
+    # Локальный кэш справочника СПЗ (ИНН → регион и код СПЗ). Нужен, чтобы
+    # искать документы ЕИС по ИНН заказчика: машинный канал отбирает их по
+    # региону. Пусто — кэш выключен, поиск по ИНН в машинном канале
+    # недоступен (по ИНН работает публичный реестр ЕИС).
+    eis_spz_cache: str = ""
     pro_api_key: str | None = None
     pro_base: str = "https://api.atomno-mcp.ru/zakupki/v1"
 
@@ -189,6 +194,7 @@ class AppConfig:
                 eis_cert_password=_strip_or_none(e.get("MCP_ZAKUPKI_EIS_CERT_PASSWORD")),
                 eis_proxy=_strip_or_none(e.get("MCP_ZAKUPKI_EIS_PROXY")),
                 eis_mode=e.get("MCP_ZAKUPKI_EIS_MODE", "PROD").upper(),
+                eis_spz_cache=e.get("MCP_ZAKUPKI_EIS_SPZ_CACHE", "").strip(),
                 pro_api_key=atomno_key,
                 pro_base=e.get("MCP_ZAKUPKI_PRO_BASE", "https://api.atomno-mcp.ru/zakupki/v1"),
             ),

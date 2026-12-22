@@ -126,6 +126,9 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-v --strict-markers"
+markers = [
+    "integration: боевые тесты против живой ЕИС (нужен MCP_ZAKUPKI_RUN_INTEGRATION=1)",
+]
 
 [tool.coverage.run]
 source = ["src/mcp_zakupki"]

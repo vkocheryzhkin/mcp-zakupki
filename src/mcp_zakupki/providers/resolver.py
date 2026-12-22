@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Awaitable, Callable
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, TypeVar
 
 from ..config import AppConfig
 from ..errors import (
@@ -39,7 +39,14 @@ from .gosplan import GosplanProvider
 from .navodki import NavodkiProvider
 
 if TYPE_CHECKING:
-    from ..schemas import OrgHistorySummary, SearchResult, Tender, TenderSearchFilter
+    from ..schemas import (
+        DocumentCard,
+        DocumentSearchFilter,
+        OrgHistorySummary,
+        SearchResult,
+        Tender,
+        TenderSearchFilter,
+    )
 
 logger = logging.getLogger(__name__)
 
@@ -159,32 +166,36 @@ class ProviderResolver:
             provider_name=provider_name,
         )
 
-    async def search_contracts(
+    async def search_documents(
         self,
+        filter_: DocumentSearchFilter,
         *,
-        inn: str | None = None,
-        ogrn: str | None = None,
-        reg_number: str | None = None,
-        law_type: list[Any] | None = None,
-        limit: int = 20,
-        region: str | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
         provider_name: str | None = None,
-    ) -> list[Any]:
-        """Контракты и договоры закупки из реестров ЕИС."""
+    ) -> list[DocumentCard]:
+        """Документы ЕИС по подсистеме."""
         return await self._run(
-            ProviderCapability.CONTRACTS,
-            "search_contracts",
-            lambda p: p.search_contracts(
-                inn=inn,
-                ogrn=ogrn,
-                reg_number=reg_number,
-                law_type=law_type,
-                limit=limit,
-                region=region,
-                date_from=date_from,
-                date_to=date_to,
+            ProviderCapability.DOCUMENTS,
+            "search_documents",
+            lambda p: p.search_documents(filter_),
+            provider_name=provider_name,
+        )
+
+    async def get_document(
+        self,
+        reg_number: str,
+        *,
+        subsystem: str | None = None,
+        document_type: str | None = None,
+        provider_name: str | None = None,
+    ) -> DocumentCard:
+        """Карточка документа ЕИС по реестровому номеру."""
+        return await self._run(
+            ProviderCapability.DOCUMENTS,
+            "get_document",
+            lambda p: p.get_document(
+                reg_number,
+                subsystem=subsystem,
+                document_type=document_type,
             ),
             provider_name=provider_name,
         )

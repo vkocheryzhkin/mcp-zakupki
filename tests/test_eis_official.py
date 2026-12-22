@@ -20,7 +20,7 @@ from mcp_zakupki.providers.eis_official import (
     versions,
 )
 from mcp_zakupki.providers.eis_official import requests as req
-from mcp_zakupki.schemas import LawType, Platform, TenderSearchFilter
+from mcp_zakupki.schemas import DocumentSearchFilter, LawType, Platform, TenderSearchFilter
 
 SENDER = "TEST-SYSTEM"
 
@@ -535,6 +535,91 @@ class TestArchives:
         with pytest.raises(ParseError):
             archives.extract_xml_members(b"not a zip")
 
+    async def test_archive_404_is_retried(self, monkeypatch) -> None:
+        """ЕИС отдаёт ссылку до сборки архива — 404 значит «ещё не готово»."""
+        calls = {"n": 0}
+
+        class _Response:
+            status_code = 404
+            content = b""
+
+        class _Client:
+            async def get(self, url):
+                calls["n"] += 1
+                if calls["n"] < archives.ARCHIVE_RETRIES:
+                    return _Response()
+                return type(
+                    "_Ok",
+                    (),
+                    {"status_code": 200, "content": _zip_of({"a.xml": "<x/>"})},
+                )()
+
+            async def aclose(self) -> None:
+                return None
+
+        monkeypatch.setattr(archives, "ARCHIVE_RETRY_DELAY", 0)
+        payload = await archives.download_archive(
+            _cfg(), "https://eis/dstore/a.zip", client=_Client()
+        )
+        assert calls["n"] == archives.ARCHIVE_RETRIES
+        assert payload
+
+    async def test_archive_404_gives_not_found(self, monkeypatch) -> None:
+        """Если архив так и не отдался — честный not_found с понятным текстом."""
+        from mcp_zakupki.errors import NotFoundError
+
+        class _Response:
+            status_code = 404
+            content = b""
+
+        class _Client:
+            async def get(self, url):
+                return _Response()
+
+            async def aclose(self) -> None:
+                return None
+
+        monkeypatch.setattr(archives, "ARCHIVE_RETRY_DELAY", 0)
+        with pytest.raises(NotFoundError):
+            await archives.download_archive(
+                _cfg(), "https://eis/dstore/a.zip", client=_Client()
+            )
+
+    async def test_unavailable_archive_does_not_abort_search(
+        self, monkeypatch
+    ) -> None:
+        """Один недоступный архив не должен обрывать поиск целиком."""
+        payload = _zip_of({"contract_1.xml": CONTRACT_44})
+        soap = _FakeSoap(
+            [
+                {
+                    "dataInfo": {
+                        "archiveUrl": [
+                            "https://eis/dstore/broken.zip",
+                            "https://eis/dstore/good.zip",
+                        ]
+                    }
+                }
+            ],
+            uses_token=True,
+        )
+        provider = EisOfficialProvider(_token_cfg(), client=soap)
+
+        async def _download(config, url, *, headers=None, client=None):
+            if url.endswith("broken.zip"):
+                raise NotFoundError("архив не отдался")
+            return payload
+
+        monkeypatch.setattr(
+            "mcp_zakupki.providers.eis_official.archives.download_archive",
+            _download,
+        )
+        cards = await provider.search_documents(
+            DocumentSearchFilter(subsystem="RGK", reg_number="2772392880526000038")
+        )
+        assert len(cards) == 1
+        assert cards[0].reg_number == "2772392880526000038"
+
 
 class TestProvider:
     async def test_requires_credentials(self) -> None:
@@ -864,6 +949,126 @@ class TestTokenChannel:
             )
         )
         assert result.total_estimated == 0
+
+
+class TestDocumentSearch:
+    """Поиск документов ЕИС в терминах подсистем."""
+
+    async def test_by_reg_number_needs_no_region(self, monkeypatch) -> None:
+        payload = _zip_of({"contract_1.xml": CONTRACT_44})
+        soap = _FakeSoap(
+            [{"dataInfo": {"archiveUrl": ["https://eis/dstore/a.zip"]}}],
+            uses_token=True,
+        )
+        provider = EisOfficialProvider(_token_cfg(), client=soap)
+        monkeypatch.setattr(
+            "mcp_zakupki.providers.eis_official.archives.download_archive",
+            _async_return(payload),
+        )
+        cards = await provider.search_documents(
+            DocumentSearchFilter(subsystem="RGK", reg_number="2772392880526000038")
+        )
+        assert len(cards) == 1
+        card = cards[0]
+        assert card.subsystem == "RGK"
+        assert card.document_type == "contract"
+        assert card.reg_number == "2772392880526000038"
+        assert card.customer is not None
+        assert card.customer.inn == "3666159455"
+        assert str(card.price_rub) == "58540.00"
+        assert soap.calls[0][0] == "getDocsByReestrNumber"
+        # Регион в запросе не участвует — он не нужен по реестровому номеру.
+        assert "orgRegion" not in str(soap.calls[0][1])
+
+    async def test_by_region_and_date(self, monkeypatch) -> None:
+        payload = _zip_of({"epNotificationEF2020_1.xml": NOTICE_EF2020})
+        soap = _FakeSoap(
+            [{"dataInfo": {"archiveUrl": ["https://eis/dstore/a.zip"]}}],
+            uses_token=True,
+        )
+        provider = EisOfficialProvider(_token_cfg(), client=soap)
+        monkeypatch.setattr(
+            "mcp_zakupki.providers.eis_official.archives.download_archive",
+            _async_return(payload),
+        )
+        cards = await provider.search_documents(
+            DocumentSearchFilter(
+                subsystem="PRIZ",
+                region="77",
+                publish_date_from="2026-11-21",
+                publish_date_to="2026-11-21",
+            )
+        )
+        assert len(cards) == 1
+        assert cards[0].subsystem == "PRIZ"
+        assert cards[0].document_type == "epNotificationEF2020"
+        assert soap.calls[0][0] == "getDocsByOrgRegion"
+        assert soap.calls[0][1]["selectionParams"]["orgRegion"] == "77"
+
+    async def test_region_is_required_without_reg_number(self) -> None:
+        provider = EisOfficialProvider(_token_cfg(), client=_FakeSoap(uses_token=True))
+        with pytest.raises(ValidationError):
+            await provider.search_documents(DocumentSearchFilter(subsystem="RGK"))
+
+    async def test_unknown_subsystem_rejected(self) -> None:
+        provider = EisOfficialProvider(_token_cfg(), client=_FakeSoap(uses_token=True))
+        with pytest.raises(ValidationError):
+            await provider.search_documents(
+                DocumentSearchFilter(subsystem="NOPE", reg_number="123")
+            )
+
+    async def test_system_channel_refuses_document_search(self) -> None:
+        provider = EisOfficialProvider(_cfg(), client=_FakeSoap())
+        with pytest.raises(ValidationError):
+            await provider.search_documents(
+                DocumentSearchFilter(subsystem="RGK", reg_number="2772392880526000038")
+            )
+
+    async def test_get_document_by_reg_number(self, monkeypatch) -> None:
+        payload = _zip_of({"contract_1.xml": CONTRACT_44})
+        soap = _FakeSoap(
+            [{"dataInfo": {"archiveUrl": ["https://eis/dstore/a.zip"]}}],
+            uses_token=True,
+        )
+        provider = EisOfficialProvider(_token_cfg(), client=soap)
+        monkeypatch.setattr(
+            "mcp_zakupki.providers.eis_official.archives.download_archive",
+            _async_return(payload),
+        )
+        card = await provider.get_document(
+            "2772392880526000038", subsystem="RGK"
+        )
+        assert card.reg_number == "2772392880526000038"
+        assert card.subsystem == "RGK"
+
+    def test_catalog_lists_operations_and_subsystems(self) -> None:
+        provider = EisOfficialProvider(_token_cfg())
+        catalog = provider.catalog()
+        assert catalog["channel"] == "token"
+        names = {op["name"] for op in catalog["operations"]}
+        assert "getDocsByOrgRegion" in names
+        assert "getDocsByReestrNumber" in names
+        assert "getNsi" in names
+        codes = {sub["code"] for sub in catalog["subsystems"]}
+        assert codes == {"PRIZ", "RI223", "RGK", "RD223"}
+        rgk = next(s for s in catalog["subsystems"] if s["code"] == "RGK")
+        assert "contract" in rgk["document_types"]
+
+    def test_ea_docs_request_validates(self) -> None:
+        request = req.build_ip_get_ea_docs(
+            spz_code="03732006493", exact_date="2026-11-03"
+        )
+        xml = req_validate("getEADocs", request, channel="token")
+        assert b"03732006493" in xml
+
+    def test_nsi_reference_code_is_exclusive(self) -> None:
+        with pytest.raises(ValueError):
+            req.build_ip_get_nsi(nsi_code="nsiAllList", nsi_code_223="nsiAllList")
+        with pytest.raises(ValueError):
+            req.build_ip_get_nsi()
+        request = req.build_ip_get_nsi(nsi_code_223="nsiCustomerRegistry")
+        assert request["selectionParams"]["nsiCode223"] == "nsiCustomerRegistry"
+        assert "nsiCode44" not in request["selectionParams"]
 
 
 # --- helpers ---------------------------------------------------------------

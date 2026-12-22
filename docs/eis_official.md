@@ -78,10 +78,14 @@ MCP_ZAKUPKI_EIS_TOKEN=<токен сервисов отдачи информац
 
 | Операция | Что делает | Где используется |
 |---|---|---|
-| `getDocsByOrgRegion` | Архив публичных документов за регион заказчика (КЛАДР) и дату размещения | `search_tenders` |
-| `getDocsByReestrNumber` | Архив публичных документов по реестровому номеру | `get_tender` |
-| `getNsi` | Справочники ЕИС (НСИ) | задел для справочников |
-| `getPreparedPart`, `getDocSignaturesByUrl`, `getEADocs` | Готовые части архивов, подписи, акты ЕА | не используются |
+| `getDocsByOrgRegion` | Архив публичных документов за регион заказчика (КЛАДР) и дату размещения | `search_tenders`, `search_documents` |
+| `getDocsByReestrNumber` | Архив публичных документов по реестровому номеру | `get_tender`, `get_document`, `search_documents` |
+| `getEADocs` | Документы по организации-владельцу (код СПЗ) и по реестровому номеру контракта | задел |
+| `getNsi` | Справочники ЕИС (НСИ) | кэш справочника СПЗ (`nsiOrganization`) |
+| `getPreparedPart`, `getDocSignaturesByUrl` | Готовые части архивов, подписи | не используются |
+
+Полный каталог операций с параметрами отбора отдаёт тулз `ping` в поле
+`provider_catalog` — там же перечислены подсистемы и типы документов.
 
 Отбор документа:
 
@@ -89,6 +93,18 @@ MCP_ZAKUPKI_EIS_TOKEN=<токен сервисов отдачи информац
 |---|---|---|
 | 44-ФЗ | `PRIZ` | `documentType44=epNotificationEF2020` |
 | 223-ФЗ | `RI223` | `documentType223=purchaseNotice` |
+
+### Подсистемы и типы документов
+
+| Подсистема | Что хранит | Типы (публично распространяемые) |
+|---|---|---|
+| `PRIZ` | размещённые документы 44-ФЗ | `epNotificationEF2020`, `epNotificationEZK2020`, `epNotificationEZT2020`, `epNotificationEOK2020`, `epNotificationCancel`, `epProtocolEF2020Final`, `epProtocolEZK2020Final`, `epProtocolEZT2020Final`, `epProtocolEOK2020Final`, `epProtocolCancel`, `epProtocolDeviation`, `epProtocolEvasion` |
+| `RI223` | размещённые документы 223-ФЗ | `purchaseNotice` |
+| `RGK` | реестр контрактов 44-ФЗ | `contract`, `contractProcedure`, `contractCancel`, `contractProcedureCancel`, `contractAvailableForElAct` |
+| `RD223` | реестр договоров закупки 223-ФЗ | `contract` |
+
+Типы взяты из справочника `nsiDocumentTypes` — фильтр
+`isDistributedPublicly = true`. Копия — в `providers/eis_official/subsystems.py`.
 
 ### Канал `system` — `getDocsMIS`
 
@@ -180,6 +196,49 @@ export
 `getDocsByReestrNumber` (канал `token`) или `getPublicDocsByReestrNumber`
 (канал `system`) → архив → разбор извещения ТФФ.
 Для 44-ФЗ (19–21 цифра) — `PRIZ`, для 223-ФЗ (11 цифр) — `RI223`.
+
+### `search_documents` / `get_document`
+
+Единая точка входа в документы ЕИС — в терминах самой ЕИС: подсистема
+(`PRIZ`/`RI223`/`RGK`/`RD223`), тип документа (`documentType`), реестровый
+номер, регион, период.
+
+| Что просит пользователь | Что уходит в ЕИС |
+|---|---|
+| `reg_number` | `getDocsByReestrNumber` — **регион не нужен** |
+| `region` + `publish_date_from`/`publish_date_to` | `getDocsByOrgRegion`, по одному запросу на день |
+| `customer_inn` | регион берётся из справочника СПЗ, дальше — как выше |
+| `subsystem` | `subsystemType` |
+| `document_type` | `documentType44` / `documentType223` |
+| `query`, `customer_inn`, цены, статус | применяются **локально** к полученным документам |
+
+Три вещи, которые важно знать (проверено на живом ЕИС):
+
+1. **Регион — ровно 2 цифры.** Тип `orgRegionKladrType` ограничен длиной 2;
+   11-значный КЛАДР (`77000000000`) и текст («Москва») ЕИС отклоняет
+   кодом 28.
+2. **Тип документа обязателен.** Без него — тоже код 28: «Ошибка валидации
+   полученного запроса по интеграционной схеме».
+3. **Поиск по ИНН в машинном канале требует справочника СПЗ.** Отбор идёт
+   по региону, а регион заказчика лежит в `nsiOrganization` (ИНН → код СПЗ
+   и регион). Справочник складывается в локальный SQLite-кэш
+   (`MCP_ZAKUPKI_EIS_SPZ_CACHE`): первый запуск берёт выгрузку целиком
+   (344 части, ~215 МБ), дальше — ежедневный инкремент (≈37 частей).
+   Без кэша по ИНН работает публичный реестр ЕИС (`provider=eis_public`).
+
+### Ссылка на архив и «не собран»
+
+ЕИС отдаёт не документы, а **ссылки на архивы** (`archiveUrl`): архив
+(`compound`) собирается в хранилище асинхронно, и ссылка приходит раньше,
+чем сборка закончилась. Поэтому HTTP 404 на ссылке означает «ещё не
+готово», а не «нет такого»:
+
+* запрос повторяется (до трёх попыток, `archives.ARCHIVE_RETRIES`);
+* если архив всё же не отдался — поиск продолжается с других архивов, а
+  `not_found` ставится только когда документ не найден нигде;
+* номер в ответе — тот, по которому просили. У сокращённого договора
+  закупки 223-ФЗ (`contractCutted`) номер **внутри** документа отличается
+  от номера архива — исходный лежит в поле `document_reg_number`.
 
 ### `get_customer_history` / `get_supplier_stats`
 

@@ -238,7 +238,9 @@ class ContractFacts:
     customer_name: str = ""
     supplier_inn: str = ""
     supplier_name: str = ""
+    stage_code: str = ""
     okpd2_codes: list[str] = field(default_factory=list)
+    ktru_codes: list[str] = field(default_factory=list)
     url: str | None = None
 
 
@@ -596,6 +598,7 @@ def parse_contract_44(root: ET.Element) -> ContractFacts:
             or _text_at(supplier, "name")
             or ""
         ),
+        stage_code=_text_any(data, ("statusInfo", "currentContractStage")) or "",
         url=_text_any(data, ("href",)),
     )
     products = _find(data, "products")

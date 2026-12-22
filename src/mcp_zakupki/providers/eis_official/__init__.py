@@ -29,6 +29,8 @@ from typing import Any
 from ...config import AppConfig
 from ...errors import NotFoundError, ProviderUnavailableError, ValidationError
 from ...schemas import (
+    DocumentCard,
+    DocumentSearchFilter,
     LawType,
     OrgHistorySummary,
     SearchMeta,
@@ -41,9 +43,28 @@ from . import archives, mapping
 from . import requests as req
 from .mapping import ContractFacts, parse_documents
 from .soap import EisSoapClient, ZeepNotInstalledError
+from .subsystems import (
+    PRIZ,
+    RD223,
+    RGK,
+    RI223,
+    SUBSYSTEM_TITLES,
+    SUBSYSTEMS,
+    default_document_type,
+    document_types,
+    operations,
+)
 from .versions import SCHEMA_VERSION_LABEL
 
 logger = logging.getLogger(__name__)
+
+#: Наименования подсистем ЕИС по-русски (для карточки документа).
+_DOCUMENT_NAMES: dict[str, str] = {
+    PRIZ: "Извещение о закупке 44-ФЗ",
+    RI223: "Извещение о закупке 223-ФЗ",
+    RGK: "Информация о заключённом контракте 44-ФЗ",
+    RD223: "Договор закупки 223-ФЗ",
+}
 
 #: Максимум месяцев, за которые за один вызов тянем контракты.
 MAX_MONTHS = 24
@@ -157,7 +178,7 @@ class EisOfficialProvider(BaseProvider):
             | ProviderCapability.TENDER_DETAILS
             | ProviderCapability.CUSTOMER_HISTORY
             | ProviderCapability.SUPPLIER_STATS
-            | ProviderCapability.CONTRACTS,
+            | ProviderCapability.DOCUMENTS,
             requires_auth=True,
         )
 
@@ -168,6 +189,30 @@ class EisOfficialProvider(BaseProvider):
             # Канал физлица/ИП: нужен только текстовый токен.
             return bool(providers.eis_token)
         return bool(providers.eis_token and providers.eis_sender)
+
+    def catalog(self) -> dict[str, Any]:
+        """Каталог возможностей провайдера в терминах ЕИС.
+
+        Отдаётся в `ping`, чтобы агент видел, какие операции сервиса отдачи
+        документов доступны в текущем канале, по каким подсистемам и с
+        какими параметрами отбора.
+        """
+        channel = "token" if self._client.uses_token else "system"
+        return {
+            "provider": "eis_official",
+            "channel": channel,
+            "operations": operations(channel),
+            "subsystems": [
+                {
+                    "code": code,
+                    "title": SUBSYSTEM_TITLES[code],
+                    "document_types": list(document_types(code)),
+                    "default_document_type": default_document_type(code),
+                }
+                for code in SUBSYSTEMS
+            ],
+            "schema_version": SCHEMA_VERSION_LABEL,
+        }
 
     async def aclose(self) -> None:
         self._client.close()
@@ -527,12 +572,24 @@ class EisOfficialProvider(BaseProvider):
         """
         return _collect_archive_urls(response)
 
-    async def _archive_files(self, url: str) -> dict[str, bytes]:
-        payload = await archives.download_archive(
-            self._config,
-            url,
-            headers=self._client.archive_headers(),
-        )
+    async def _archive_files(self, url: str, *, required: bool = True) -> dict[str, bytes] | None:
+        """Скачать и распаковать архив ЕИС.
+
+        `required=False` — архив не отдался: возвращаем None, чтобы вызов
+        продолжился с других архивов. Один недоступный архив не должен
+        обрывать поиск целиком.
+        """
+        try:
+            payload = await archives.download_archive(
+                self._config,
+                url,
+                headers=self._client.archive_headers(),
+            )
+        except NotFoundError:
+            if required:
+                raise
+            logger.warning("Архив ЕИС не отдался, пропускаем: %s", url)
+            return None
         return archives.extract_xml_members(payload)
 
     async def _summary_from_notices(
@@ -579,87 +636,189 @@ class EisOfficialProvider(BaseProvider):
             source_provider="eis_official",
         )
 
-    async def search_contracts(
+    async def search_documents(
         self,
-        *,
-        inn: str | None = None,
-        ogrn: str | None = None,
-        reg_number: str | None = None,
-        law_type: list[LawType] | None = None,
-        limit: int = 20,
-        region: str | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
-    ) -> list[Any]:
-        """Контракты ЕИС из машинного канала (подсистемы RGK и RD223).
+        filter_: DocumentSearchFilter,
+    ) -> list[DocumentCard]:
+        """Документы ЕИС из машинного канала — в терминах ЕИС.
 
-        Канал отдаёт контракты за регион и дату, поэтому регион и период
-        обязательны; ИНН и реестровый номер фильтруются локально.
+        Отбор ведётся теми же операциями, что и в схеме `getDocsIP`:
+
+        * `getDocsByReestrNumber` — по реестровому номеру; регион не нужен;
+        * `getDocsByOrgRegion` — по региону заказчика и дате размещения;
+          регион — двузначный код КЛАДР (тип `orgRegionKladrType`),
+          тип документа обязателен, иначе ЕИС отвечает кодом 28.
         """
         if not self._client.uses_token:
             raise ValidationError(
-                "Канал system отдаёт контракты через getDocsParticular — "
-                "этот путь используется для сводок, а не для поиска карточек.",
+                "Канал system (getDocsMIS) отдаёт сводки по контрактам, "
+                "а не пооперационную выдачу документов. Для поиска документов "
+                "используйте канал token (MCP_ZAKUPKI_EIS_CHANNEL=token).",
                 details={"provider": "eis_official", "channel": "system"},
             )
-        if not region:
+        subsystem = filter_.subsystem
+        if subsystem and subsystem not in SUBSYSTEMS:
             raise ValidationError(
-                "Машинный канал отдаёт контракты по региону и дате: "
-                "укажите region (код региона КЛАДР).",
-                details={"field": "region", "provider": "eis_official"},
+                f"Неизвестная подсистема ЕИС {subsystem!r}. Доступны: "
+                f"{', '.join(SUBSYSTEMS)}.",
+                details={"field": "subsystem", "value": subsystem},
             )
-        days = _days_of(date_from, date_to)
-        laws = law_type or [LawType.FZ_44, LawType.FZ_223]
-        facts: list[ContractFacts] = []
-        seen: set[str] = set()
-        for law in laws:
-            if law == LawType.FZ_44:
-                subsystem, document = req.SUBSYSTEM_RGK_44, "contract"
-            elif law == LawType.FZ_223:
-                subsystem, document = req.SUBSYSTEM_RD_223, "contract"
-            else:
-                continue
-            for day in days:
-                if len(facts) >= limit * 4:
-                    break
-                for fact in await self._contracts_for_region_day(
-                    region=region, day=day, subsystem=subsystem, document=document
-                ):
-                    if fact.reg_number in seen:
-                        continue
-                    seen.add(fact.reg_number)
-                    facts.append(fact)
-        if inn:
-            facts = [f for f in facts if f.customer_inn == inn]
-        if reg_number:
-            facts = [f for f in facts if f.reg_number == reg_number]
-        return facts[:limit]
+        subsystems = _subsystems_for(subsystem, filter_.law_type)
+        document_type = filter_.document_type or _default_document_type(subsystems)
 
-    async def _contracts_for_region_day(
+        cards: list[DocumentCard] = []
+        seen: set[str] = set()
+
+        if filter_.reg_number:
+            for sub in subsystems:
+                found = await self._documents_by_reg_number(
+                    filter_.reg_number,
+                    sub,
+                    document_type=document_type,
+                )
+                # ЕИС отдала архив по этому номеру: значит документ в нём —
+                # нужный. Внутри сокращённой версии договора 223-ФЗ номер
+                # может отличаться, поэтому карточку переименовываем на
+                # запрошенный, а исходный сохраняем отдельно.
+                for card in _renumber(found, filter_.reg_number):
+                    if card.reg_number in seen:
+                        continue
+                    seen.add(card.reg_number)
+                    cards.append(card)
+        else:
+            region = _region_code(filter_.region)
+            if not region:
+                region = await _resolve_region_by_inn(filter_.customer_inn, self._client)
+            if not region:
+                raise ValidationError(
+                    "Машинный канал ЕИС отбирает документы по региону заказчика "
+                    "и дате размещения: укажите region (двузначный код КЛАДР, "
+                    "например «66») или customer_inn — тогда регион берётся из "
+                    "справочника СПЗ (MCP_ZAKUPKI_EIS_SPZ_CACHE). По реестровому "
+                    "номеру регион не нужен. За поиск по ИНН в публичном реестре "
+                    "ЕИС укажите provider=eis_public.",
+                    details={
+                        "field": "region",
+                        "provider": "eis_official",
+                        "customer_inn": filter_.customer_inn,
+                        "spz_cache": bool(
+                            getattr(self._config.providers, "eis_spz_cache", "")
+                        ),
+                    },
+                )
+            days = _days_of(filter_.publish_date_from, filter_.publish_date_to)
+            for sub in subsystems:
+                for day in days:
+                    if len(cards) >= filter_.limit * 4:
+                        break
+                    for card in await self._documents_for_region_day(
+                        region=region,
+                        day=day,
+                        subsystem=sub,
+                        document_type=document_type,
+                    ):
+                        if card.reg_number in seen:
+                            continue
+                        seen.add(card.reg_number)
+                        cards.append(card)
+
+        cards = _filter_documents(cards, filter_)
+        start = max(0, filter_.page - 1) * max(1, filter_.limit)
+        return cards[start : start + max(1, filter_.limit)]
+
+    async def get_document(
+        self,
+        reg_number: str,
+        *,
+        subsystem: str | None = None,
+        document_type: str | None = None,
+    ) -> DocumentCard:
+        """Карточка одного документа ЕИС по реестровому номеру."""
+        if not self._client.uses_token:
+            raise ValidationError(
+                "Канал system (getDocsMIS) отдаёт сводки по контрактам, "
+                "а не пооперационную выдачу документов.",
+                details={"provider": "eis_official", "channel": "system"},
+            )
+        subsystems = _subsystems_for(subsystem, [])
+        if not subsystems:
+            subsystems = list(SUBSYSTEMS)
+        for sub in subsystems:
+            found = await self._documents_by_reg_number(
+                reg_number,
+                sub,
+                document_type=document_type,
+            )
+            if not found:
+                continue
+            # Сначала документ с точным совпадением номера, иначе — тот,
+            # что ЕИС отдала по этому номеру.
+            exact = [card for card in found if card.reg_number == reg_number]
+            chosen = exact or found
+            return _renumber(chosen, reg_number)[0]
+        raise NotFoundError(
+            f"Документ {reg_number} не найден в ЕИС.",
+            details={
+                "reg_number": reg_number,
+                "provider": "eis_official",
+                "subsystems": subsystems,
+            },
+        )
+
+    async def _documents_by_reg_number(
+        self,
+        reg_number: str,
+        subsystem: str,
+        *,
+        document_type: str | None = None,
+    ) -> list[DocumentCard]:
+        """Документы по реестровому номеру — `getDocsByReestrNumber`."""
+        request = req.build_ip_get_docs_by_reestr_number(
+            reestr_number=reg_number,
+            subsystem_type=subsystem,
+            mode=self._mode,
+        )
+        response = await self._call("getDocsByReestrNumber", request)
+        self._raise_on_error(response)
+        cards: list[DocumentCard] = []
+        for url in self._archive_urls(response):
+            files = await self._archive_files(url, required=False)
+            if files is None:
+                continue
+            for kind, parsed in parse_documents(files):
+                card = _document_card(kind, parsed, subsystem)
+                if card is not None:
+                    cards.append(card)
+        return cards
+
+    async def _documents_for_region_day(
         self,
         *,
         region: str,
         day: str,
         subsystem: str,
-        document: str,
-    ) -> list[ContractFacts]:
-        """Контракты из архива ЕИС за регион и день."""
+        document_type: str,
+    ) -> list[DocumentCard]:
+        """Документы из архива ЕИС за регион и день."""
         request = req.build_ip_get_docs_by_org_region(
             org_region=region,
             exact_date=day,
             subsystem_type=subsystem,
-            document_type=document,
+            document_type=document_type,
             mode=self._mode,
         )
         response = await self._call("getDocsByOrgRegion", request)
         self._raise_on_error(response)
-        facts: list[ContractFacts] = []
+        cards: list[DocumentCard] = []
         for url in self._archive_urls(response):
-            files = await self._archive_files(url)
+            files = await self._archive_files(url, required=False)
+            if files is None:
+                continue
             for kind, parsed in parse_documents(files):
-                if kind == "contract44" and isinstance(parsed, ContractFacts):
-                    facts.append(parsed)
-        return facts
+                card = _document_card(kind, parsed, subsystem)
+                if card is not None:
+                    cards.append(card)
+        return cards
 
     async def _contracts(
         self,
@@ -712,6 +871,143 @@ class EisOfficialProvider(BaseProvider):
 
 
 # ---- helpers ---------------------------------------------------------------
+
+
+def _renumber(
+    cards: list[DocumentCard],
+    reg_number: str,
+) -> list[DocumentCard]:
+    """Привести карточки к номеру, по которому их запросили.
+
+    Внутри сокращённой версии договора закупки 223-ФЗ (`contractCutted`)
+    реестровый номер отличается от номера архива: архив называется
+    `contractCutted_<номер>_1_…`, а в документе стоит следующий номер.
+    Поэтому карточку переименовываем на запрошенный, а номер из документа
+    сохраняем в `document_reg_number`.
+    """
+    out: list[DocumentCard] = []
+    for card in cards:
+        if card.reg_number == reg_number:
+            out.append(card)
+            continue
+        out.append(
+            card.model_copy(
+                update={
+                    "reg_number": reg_number,
+                    "document_reg_number": card.reg_number,
+                }
+            )
+        )
+    return out
+
+
+def _document_card(kind: str | None, parsed: Any, subsystem: str) -> DocumentCard | None:
+    """Карточка документа ЕИС из разобранного XML.
+
+    Вид документа определяется по корню и namespace (`mapping.document_kind`),
+    а подсистема — по тому, откуда пришёл архив.
+    """
+    if kind == "notice44":
+        return _notice_card(parsed, subsystem)
+    if kind == "notice223":
+        return _notice_card(parsed, subsystem)
+    if kind in ("contract44", "contract223") and isinstance(parsed, ContractFacts):
+        return _contract_card(parsed, subsystem)
+    return None
+
+
+def _subsystems_for(
+    subsystem: str | None,
+    law_type: list[LawType] | None,
+) -> list[str]:
+    """Подсистемы ЕИС по запросу: явная или по закону."""
+    if subsystem:
+        return [subsystem]
+    out: list[str] = []
+    for law in law_type or []:
+        if law == LawType.FZ_44:
+            out.append(PRIZ)
+            out.append(RGK)
+        elif law == LawType.FZ_223:
+            out.append(RI223)
+            out.append(RD223)
+    return out or list(SUBSYSTEMS)
+
+
+def _default_document_type(subsystems: list[str]) -> str | None:
+    """Тип документа по умолчанию для набора подсистем."""
+    for sub in subsystems:
+        found = default_document_type(sub)
+        if found:
+            return found
+    return None
+
+
+def _region_code(region: str | None) -> str:
+    """Двузначный код региона КЛАДР для `orgRegionKladrType`."""
+    if not region:
+        return ""
+    value = region.strip()
+    if not value.isdigit():
+        raise ValidationError(
+            f"Код региона должен быть числом: {region!r}.",
+            details={"field": "region", "value": region},
+        )
+    return value.zfill(2)[-2:] if len(value) > 2 else value.zfill(2)
+
+
+async def _resolve_region_by_inn(inn: str | None, client: Any) -> str:
+    """Регион заказчика по ИНН из справочника СПЗ (кэш НСИ)."""
+    if not inn:
+        return ""
+    from . import spz
+
+    return await spz.resolve_region(inn, client) or ""
+
+
+def _filter_documents(
+    cards: list[DocumentCard],
+    filter_: DocumentSearchFilter,
+) -> list[DocumentCard]:
+    """Локальная фильтрация документов, полученных архивом ЕИС."""
+    out = cards
+    if filter_.customer_inn:
+        out = [
+            card
+            for card in out
+            if card.customer and filter_.customer_inn in (card.customer.inn or "")
+        ]
+    if filter_.query:
+        needle = filter_.query.casefold()
+        out = [
+            card
+            for card in out
+            if needle
+            in " ".join(
+                part
+                for part in (card.title, card.supplier, card.document_name)
+                if part
+            ).casefold()
+        ]
+    if filter_.price_min_rub is not None:
+        out = [
+            card
+            for card in out
+            if card.price_rub is not None and card.price_rub >= filter_.price_min_rub
+        ]
+    if filter_.price_max_rub is not None:
+        out = [
+            card
+            for card in out
+            if card.price_rub is not None and card.price_rub <= filter_.price_max_rub
+        ]
+    if filter_.status:
+        out = [
+            card
+            for card in out
+            if any(_status_matches(card.status, wanted) for wanted in filter_.status)
+        ]
+    return out
 
 
 def normalize_region(code: str) -> str:
@@ -771,6 +1067,158 @@ def _matches_filter(tender: Tender, filter_: TenderSearchFilter) -> bool:
     if filter_.status and tender.status not in {str(s) for s in filter_.status}:
         return False
     return True
+
+
+def _filter_documents(
+    cards: list[DocumentCard],
+    filter_: DocumentSearchFilter,
+) -> list[DocumentCard]:
+    """Локальная фильтрация документов, полученных архивом ЕИС."""
+    out = cards
+    if filter_.customer_inn:
+        out = [
+            card
+            for card in out
+            if card.customer and filter_.customer_inn in (card.customer.inn or "")
+        ]
+    if filter_.query:
+        needle = filter_.query.casefold()
+        out = [
+            card
+            for card in out
+            if needle
+            in " ".join(
+                part
+                for part in (card.title, card.supplier, card.document_name)
+                if part
+            ).casefold()
+        ]
+    if filter_.price_min_rub is not None:
+        out = [
+            card
+            for card in out
+            if card.price_rub is not None and card.price_rub >= filter_.price_min_rub
+        ]
+    if filter_.price_max_rub is not None:
+        out = [
+            card
+            for card in out
+            if card.price_rub is not None and card.price_rub <= filter_.price_max_rub
+        ]
+    if filter_.status:
+        out = [
+            card
+            for card in out
+            if any(_status_matches(card.status, wanted) for wanted in filter_.status)
+        ]
+    return out
+
+
+def _filter_contracts(
+    facts: list[ContractFacts],
+    *,
+    inn: str | None,
+    reg_number: str | None,
+    query: str | None,
+    price_min: float | None,
+    price_max: float | None,
+) -> list[ContractFacts]:
+    """Локальная фильтрация контрактов, полученных из архива."""
+    out = facts
+    if inn:
+        out = [f for f in out if f.customer_inn == inn]
+    if reg_number:
+        out = [f for f in out if f.reg_number == reg_number]
+    if query:
+        needle = query.casefold()
+        out = [
+            f
+            for f in out
+            if needle in " ".join(
+                part for part in (f.subject, f.customer_name, f.supplier_name) if part
+            ).casefold()
+        ]
+    if price_min is not None:
+        out = [f for f in out if f.price is not None and f.price >= price_min]
+    if price_max is not None:
+        out = [f for f in out if f.price is not None and f.price <= price_max]
+    return out
+
+
+def _contract_card(facts: ContractFacts, subsystem: str = RGK) -> DocumentCard:
+    """Карточка контракта из сведений машинного канала."""
+    from ...schemas import (
+        CONTRACT_STAGE_CODES,
+        CONTRACT_STATUS_TEXTS,
+        Customer,
+    )
+
+    status = CONTRACT_STAGE_CODES.get(facts.stage_code)
+    law = facts.law_type
+    return DocumentCard(
+        subsystem=subsystem,
+        document_type=default_document_type(subsystem) or "contract",
+        document_name=_DOCUMENT_NAMES.get(subsystem, ""),
+        reg_number=facts.reg_number,
+        law_type=law,
+        title=facts.subject,
+        contract_number=facts.contract_number or None,
+        customer=Customer(
+            inn=facts.customer_inn,
+            short_name=facts.customer_name or "—",
+        ),
+        supplier=facts.supplier_name or None,
+        supplier_inn=facts.supplier_inn or None,
+        price_rub=facts.price,
+        status=CONTRACT_STATUS_TEXTS.get(status, "") if status else "",
+        publish_date=facts.publish_date.date() if facts.publish_date else None,
+        signed_date=facts.sign_date,
+        url_eis=facts.url or "",
+        fetched_at=datetime.now(UTC),
+        source_provider="eis_official",
+    )
+
+
+def _notice_card(tender: Any, subsystem: str) -> DocumentCard:
+    """Извещение о закупке как документ ЕИС."""
+    return DocumentCard(
+        subsystem=subsystem,
+        document_type=default_document_type(subsystem) or "",
+        document_name=_DOCUMENT_NAMES.get(subsystem, ""),
+        reg_number=tender.reg_number,
+        law_type=tender.law_type,
+        title=tender.title,
+        customer=tender.customer,
+        price_rub=tender.price_initial_rub,
+        status=str(tender.status),
+        publish_date=tender.publish_date_only,
+        url_eis=tender.url_eis,
+        fetched_at=tender.fetched_at,
+        source_provider=tender.source_provider,
+    )
+
+
+def _status_matches(card_status: str, wanted: Any) -> bool:
+    """Совпадение текста статуса карточки с фильтром статуса.
+
+    ЕИС показывает три статуса: «Исполнение», «Исполнение завершено»,
+    «Исполнение прекращено». Причина прекращения (расторжение или
+    окончание срока) в карточке реестра не указана, поэтому прекращённый
+    контракт подходит под оба варианта фильтра.
+    """
+    from ...schemas import ContractStatus
+
+    text = (card_status or "").strip().casefold()
+    if wanted == ContractStatus.EXECUTION:
+        return text == "исполнение"
+    if wanted == ContractStatus.COMPLETED:
+        return text == "исполнение завершено"
+    if wanted in (
+        ContractStatus.TERMINATED_TERMINATION,
+        ContractStatus.TERMINATED_EXPIRY,
+    ):
+        return "прекращено" in text
+    return text == "аннулировано"
 
 
 def _is_reg_number(value: str) -> bool:

@@ -128,6 +128,11 @@ class EisSoapClient:
         return self._channel
 
     @property
+    def config(self):
+        """Конфигурация приложения (нужна для скачивания архивов)."""
+        return self._config
+
+    @property
     def uses_token(self) -> bool:
         """Доступ по текстовому токену, без сертификата."""
         return self._channel == "token"

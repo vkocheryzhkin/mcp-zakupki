@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import logging
 import zipfile
@@ -26,6 +27,12 @@ logger = logging.getLogger(__name__)
 MAX_ARCHIVE_BYTES = 256 * 1024 * 1024
 #: Максимальное число файлов в архиве.
 MAX_ARCHIVE_MEMBERS = 5000
+#: Сколько раз повторять скачивание, если архив ещё не собран на стороне
+#: ЕИС (HTTP 404). Хранилище отдаёт ссылку до того, как «compound» собран,
+#: поэтому первый запрос может 404-ить, а следующий — отдать архив.
+ARCHIVE_RETRIES = 3
+#: Пауза между попытками, секунд.
+ARCHIVE_RETRY_DELAY = 1.5
 
 
 def _ssl_context(config) -> Any:
@@ -79,6 +86,10 @@ async def download_archive(
     """Скачать архив ЕИС по ссылке `archiveUrl`.
 
     В канале токена ЕИС ждёт токен в HTTP-заголовке `individualPerson_token`.
+
+    Ссылка ведёт на «compound» — архив, который ЕИС собирает асинхронно, и
+    хранилище отдаёт ссылку до того, как сборка закончилась. Поэтому HTTP 404
+    означает «ещё не готово», а не «нет такого»: запрос повторяется.
     """
     target = rewrite_to_proxy(url, config.providers.eis_proxy)
     proxy = config.providers.eis_proxy
@@ -93,18 +104,42 @@ async def download_archive(
             headers=request_headers,
         )
     try:
-        response = await client.get(target)
-    except httpx.HTTPError as exc:
-        raise ProviderUnavailableError(
-            f"Не удалось скачать архив ЕИС: {exc}",
-            details={"provider": "eis_official", "url": target},
-        ) from exc
+        response = None
+        for attempt in range(1, ARCHIVE_RETRIES + 1):
+            try:
+                response = await client.get(target)
+            except httpx.HTTPError as exc:
+                if attempt == ARCHIVE_RETRIES:
+                    raise ProviderUnavailableError(
+                        f"Не удалось скачать архив ЕИС: {exc}",
+                        details={"provider": "eis_official", "url": target},
+                    ) from exc
+                logger.info(
+                    "Архив ЕИС недоступен (попытка %s/%s): %s — повторяем",
+                    attempt,
+                    ARCHIVE_RETRIES,
+                    exc,
+                )
+                await asyncio.sleep(ARCHIVE_RETRY_DELAY)
+                continue
+            if response.status_code != 404:
+                break
+            if attempt == ARCHIVE_RETRIES:
+                break
+            logger.info(
+                "Архив ЕИС ещё не собран (HTTP 404, попытка %s/%s) — повторяем",
+                attempt,
+                ARCHIVE_RETRIES,
+            )
+            await asyncio.sleep(ARCHIVE_RETRY_DELAY)
+        assert response is not None
     finally:
         if owns:
             await client.aclose()
     if response.status_code == 404:
         raise NotFoundError(
-            "Архив ЕИС не найден по выданной ссылке.",
+            "ЕИС вернула ссылку на архив, но сам архив не отдался даже с "
+            "повторами — вероятно, документ ещё не опубликован в хранилище.",
             details={"provider": "eis_official", "url": target},
         )
     if response.status_code >= 400:

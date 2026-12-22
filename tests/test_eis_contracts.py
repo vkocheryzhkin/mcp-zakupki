@@ -1,4 +1,4 @@
-"""Поиск контрактов и договоров закупки в публичных реестрах ЕИС."""
+"""Поиск документов ЕИС: реестры контрактов (РГК) и договоров (РД223)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from mcp_zakupki.context import ServiceContext
 from mcp_zakupki.errors import ValidationError
 from mcp_zakupki.providers.eis_public import parse_contracts_html
 from mcp_zakupki.schemas import LawType
-from mcp_zakupki.tools.get_contracts import get_contracts
+from mcp_zakupki.tools.search_documents import search_documents
 
 CONTRACT_44_CARD = """
 <div class="row no-gutters registry-entry__form mr-0">
@@ -104,6 +104,24 @@ CONTRACT_223_CARD = """
 """
 
 
+#: Значение `customerIdOrg` из карточки организации (отбор по заказчику).
+CUSTOMER_ID_ORG = (
+    '-1:ТЕСТОВАЯ ОРГАНИЗАЦИЯzZ03732006493zZ03732006493zZzZ7707083893'
+    'zZzZ773601001zZ1027707083893'
+)
+
+#: Карточка организации: ссылка на реестр контрактов 44-ФЗ с отбором
+#: по заказчику.
+ORG_CARD_44 = f"""
+<div class="registry-entry__form">
+  <a href="/epz/contract/search/results.html?morphology=on&amp;fz44=on
+    &amp;customerIdOrg={CUSTOMER_ID_ORG.replace(' ', '%20')}">
+    Контракты
+  </a>
+</div>
+"""
+
+
 class TestParseContracts:
     def test_contract_44_card(self) -> None:
         cards = parse_contracts_html(CONTRACT_44_CARD, law_type=LawType.FZ_44)
@@ -137,7 +155,7 @@ class TestParseContracts:
 
 
 @pytest.mark.asyncio
-class TestGetContracts:
+class TestSearchDocuments:
     async def test_searches_both_registries(self, app_config) -> None:
         with respx.mock as router:
             route44 = router.get(
@@ -146,33 +164,62 @@ class TestGetContracts:
             route223 = router.get(
                 "https://zakupki.gov.ru/epz/contractfz223/search/results.html"
             ).respond(200, text=CONTRACT_223_CARD)
+            # Реестр 44-ФЗ отбирает заказчика параметром customerIdOrg —
+            # ссылкой из карточки организации.
+            router.get(
+                "https://zakupki.gov.ru/epz/organization/search/results.html"
+            ).respond(200, text=ORG_CARD_44)
             async with ServiceContext(app_config) as ctx:
-                cards = await get_contracts(ctx, inn="7707083893")
+                cards = await search_documents(ctx, customer_inn="7707083893")
+        assert [c.subsystem for c in cards] == ["RGK", "RD223"]
         assert [c.law_type for c in cards] == [LawType.FZ_44, LawType.FZ_223]
         assert route44.call_count == 1
         assert route223.call_count == 1
 
-    async def test_single_law(self, app_config) -> None:
+    async def test_customer_filter_uses_customer_id_org(self, app_config) -> None:
+        with respx.mock as router:
+            route44 = router.get(
+                "https://zakupki.gov.ru/epz/contract/search/results.html",
+                params={"customerIdOrg": CUSTOMER_ID_ORG},
+            ).respond(200, text=CONTRACT_44_CARD)
+            router.get(
+                "https://zakupki.gov.ru/epz/organization/search/results.html"
+            ).respond(200, text=ORG_CARD_44)
+            async with ServiceContext(app_config) as ctx:
+                cards = await search_documents(
+                    ctx, customer_inn="7707083893", subsystem="RGK"
+                )
+        assert len(cards) == 1
+        assert route44.call_count == 1
+
+    async def test_single_subsystem(self, app_config) -> None:
         with respx.mock as router:
             router.get(
                 "https://zakupki.gov.ru/epz/contractfz223/search/results.html"
             ).respond(200, text=CONTRACT_223_CARD)
             async with ServiceContext(app_config) as ctx:
-                cards = await get_contracts(ctx, inn="7707083893", law_type=["223-fz"])
+                cards = await search_documents(
+                    ctx, customer_inn="7707083893", subsystem="RD223"
+                )
         assert len(cards) == 1
-        assert cards[0].law_type == LawType.FZ_223
+        assert cards[0].subsystem == "RD223"
 
-    async def test_requires_identifier(self, app_config) -> None:
+    async def test_requires_filter(self, app_config) -> None:
         async with ServiceContext(app_config) as ctx:
             with pytest.raises(ValidationError):
-                await get_contracts(ctx)
+                await search_documents(ctx)
+
+    async def test_rejects_unknown_subsystem(self, app_config) -> None:
+        async with ServiceContext(app_config) as ctx:
+            with pytest.raises(ValidationError):
+                await search_documents(ctx, query="бумага", subsystem="NOPE")
 
     async def test_rejects_unsupported_law(self, app_config) -> None:
         async with ServiceContext(app_config) as ctx:
             with pytest.raises(ValidationError):
-                await get_contracts(ctx, inn="7707083893", law_type=["615-pp"])
+                await search_documents(ctx, query="бумага", law_type=["615-pp"])
 
     async def test_invalid_inn_rejected(self, app_config) -> None:
         async with ServiceContext(app_config) as ctx:
             with pytest.raises(ValidationError):
-                await get_contracts(ctx, inn="bad")
+                await search_documents(ctx, customer_inn="bad")
