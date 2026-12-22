@@ -73,11 +73,12 @@ CREATE TABLE IF NOT EXISTS cache_org_history (
     org_role        TEXT NOT NULL,
     period_from     DATE NOT NULL,
     period_to       DATE NOT NULL,
+    source_key      TEXT NOT NULL DEFAULT 'chain',
     summary_json    TEXT NOT NULL,
     provider        TEXT NOT NULL,
     fetched_at      DATETIME NOT NULL,
     cache_until     DATETIME NOT NULL,
-    UNIQUE(org_inn, org_role, period_from, period_to)
+    UNIQUE(org_inn, org_role, period_from, period_to, source_key)
 );
 CREATE INDEX IF NOT EXISTS idx_cache_org_history_until ON cache_org_history(cache_until);
 
@@ -162,9 +163,51 @@ class CacheStore:
         await self._db.execute("PRAGMA journal_mode=WAL")
         await self._db.execute("PRAGMA foreign_keys=ON")
         await self._db.executescript(_SCHEMA_SQL)
+        await self._migrate_org_history()
         await self._db.execute(
             "INSERT OR IGNORE INTO cache_meta (key, value) VALUES (?, ?)",
             ("schema_version", SCHEMA_VERSION),
+        )
+        await self._db.commit()
+
+    async def _migrate_org_history(self) -> None:
+        """Перевести `cache_org_history` на ключ с учётом источника.
+
+        До появления аргумента `provider` сводка по одному заказчику и
+        периоду хранилась в единственном экземпляре. Теперь сводка
+        `eis_public` и сводка `eis_official` — разные записи, поэтому в
+        уникальный ключ добавлена колонка `source_key`.
+        """
+        assert self._db is not None
+        columns = await self._fetch_all("PRAGMA table_info(cache_org_history)")
+        if any(column[1] == "source_key" for column in columns):
+            return
+        await self._db.executescript(
+            """
+            ALTER TABLE cache_org_history RENAME TO cache_org_history_old;
+            CREATE TABLE cache_org_history (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                org_inn         TEXT NOT NULL,
+                org_role        TEXT NOT NULL,
+                period_from     DATE NOT NULL,
+                period_to       DATE NOT NULL,
+                source_key      TEXT NOT NULL DEFAULT 'chain',
+                summary_json    TEXT NOT NULL,
+                provider        TEXT NOT NULL,
+                fetched_at      DATETIME NOT NULL,
+                cache_until     DATETIME NOT NULL,
+                UNIQUE(org_inn, org_role, period_from, period_to, source_key)
+            );
+            INSERT INTO cache_org_history
+                (org_inn, org_role, period_from, period_to, source_key,
+                 summary_json, provider, fetched_at, cache_until)
+            SELECT org_inn, org_role, period_from, period_to, 'chain',
+                   summary_json, provider, fetched_at, cache_until
+            FROM cache_org_history_old;
+            DROP TABLE cache_org_history_old;
+            CREATE INDEX IF NOT EXISTS idx_cache_org_history_until
+                ON cache_org_history(cache_until);
+            """
         )
         await self._db.commit()
 
@@ -327,12 +370,14 @@ class CacheStore:
         org_role: str,
         period_from: str,
         period_to: str,
+        *,
+        source_key: str = "chain",
     ) -> dict[str, Any] | None:
         row = await self._fetch_one(
             "SELECT summary_json, provider, fetched_at FROM cache_org_history "
             "WHERE org_inn = ? AND org_role = ? AND period_from = ? AND period_to = ? "
-            "AND cache_until > ?",
-            (org_inn, org_role, period_from, period_to, _iso(utc_now())),
+            "AND source_key = ? AND cache_until > ?",
+            (org_inn, org_role, period_from, period_to, source_key, _iso(utc_now())),
         )
         if not row:
             return None
@@ -352,16 +397,19 @@ class CacheStore:
         summary: dict[str, Any],
         provider: str,
         ttl: timedelta = TTL_ORG_HISTORY,
+        *,
+        source_key: str = "chain",
     ) -> None:
         assert self._db is not None
         now = utc_now()
         until = now + ttl
         await self._db.execute(
             "INSERT INTO cache_org_history "
-            "(org_inn, org_role, period_from, period_to, summary_json, "
+            "(org_inn, org_role, period_from, period_to, source_key, summary_json, "
             "provider, fetched_at, cache_until) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
-            "ON CONFLICT(org_inn, org_role, period_from, period_to) DO UPDATE SET "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(org_inn, org_role, period_from, period_to, source_key) "
+            "DO UPDATE SET "
             "summary_json=excluded.summary_json, provider=excluded.provider, "
             "fetched_at=excluded.fetched_at, cache_until=excluded.cache_until",
             (
@@ -369,6 +417,7 @@ class CacheStore:
                 org_role,
                 period_from,
                 period_to,
+                source_key,
                 json.dumps(summary, sort_keys=True, ensure_ascii=False, default=str),
                 provider,
                 _iso(now),
@@ -466,7 +515,7 @@ class CacheStore:
 
     # ---- internals -----------------------------------------------------
 
-    async def _fetch_one(self, sql: str, params: tuple) -> tuple | None:
+    async def _fetch_one(self, sql: str, params: tuple = ()) -> tuple | None:
         assert self._db is not None
         async with self._db.execute(sql, params) as cur:
             return await cur.fetchone()

@@ -1,4 +1,13 @@
-"""Дневной fair-use лимит BYOK-запросов без корпоративного Atomno API-ключа."""
+"""Дневной fair-use лимит запросов без корпоративного Atomno API-ключа.
+
+По умолчанию лимита нет (`DEFAULT_BYOK_DAILY_LIMIT = 0`): open-клиент
+работает без ограничений по числу запросов. Оператор может включить
+fair-use лимит сам — переменной `MCP_ZAKUPKI_BYOK_DAILY_LIMIT` (например,
+`10`).
+
+Счётчик ведётся только по успешным сетевым вызовам: неудачные запросы
+лимит не расходуют.
+"""
 
 from __future__ import annotations
 
@@ -7,7 +16,8 @@ from datetime import UTC, date, datetime
 from .cache import CacheStore
 from .errors import RateLimitedError
 
-DEFAULT_BYOK_DAILY_LIMIT = 10
+#: 0 — запросы без ключа Atomno не ограничены.
+DEFAULT_BYOK_DAILY_LIMIT = 0
 
 
 async def enforce_byok_daily_limit(
@@ -16,9 +26,10 @@ async def enforce_byok_daily_limit(
     limit: int = DEFAULT_BYOK_DAILY_LIMIT,
     has_atomno_key: bool,
 ) -> None:
-    """Блокирует BYOK-вызовы после `limit` сетевых запросов в сутки.
+    """Проверить дневной лимит. Ничего не считает — только проверяет.
 
     С Atomno API-ключом лимит не применяется (hosted billing на сервере).
+    При `limit <= 0` запросы не ограничены.
     """
     if has_atomno_key or limit <= 0:
         return
@@ -27,7 +38,7 @@ async def enforce_byok_daily_limit(
     if count >= limit:
         raise RateLimitedError(
             (
-                f"Дневной лимит open-клиента без Atomno API-ключа исчерпан "
+                f"Дневной лимит запросов без Atomno API-ключа исчерпан "
                 f"({limit} запросов/сутки). "
                 "Получите ключ на https://atomno-mcp.ru/pricing или завтра."
             ),
@@ -38,11 +49,16 @@ async def enforce_byok_daily_limit(
                 "hint": "MCP_ZAKUPKI_ATOMNO_API_KEY снимает лимит (hosted API).",
             },
         )
-    await cache.increment_byok_daily_count(today)
 
 
-async def record_byok_usage(cache: CacheStore, *, has_atomno_key: bool) -> None:
-    if has_atomno_key:
+async def record_byok_usage(
+    cache: CacheStore,
+    *,
+    has_atomno_key: bool,
+    limit: int = DEFAULT_BYOK_DAILY_LIMIT,
+) -> None:
+    """Отметить успешный сетевой вызов (счётчик дневного лимита)."""
+    if has_atomno_key or limit <= 0:
         return
     await cache.increment_byok_daily_count(date.today().isoformat())
 

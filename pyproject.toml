@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "atomno-mcp-zakupki"
-version = "0.2.3"
+version = "0.3.0"
 description = "MCP-сервер для российских госзакупок (zakupki.gov.ru, 44-ФЗ / 223-ФЗ / 615-ПП): поиск, карточка закупки, карточка организации, справочник ОКПД2."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -78,6 +78,7 @@ release = [
 ]
 eis-official = [
   "zeep>=4.2.0,<5.0.0",
+  "cryptography>=42.0.0",
 ]
 
 [project.scripts]
@@ -86,16 +87,24 @@ mcp-zakupki = "mcp_zakupki.server:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mcp_zakupki"]
-include = ["src/mcp_zakupki/py.typed", "src/mcp_zakupki/data/russian_trusted_ca.pem"]
+include = [
+  "src/mcp_zakupki/py.typed",
+  "src/mcp_zakupki/data/russian_trusted_ca.pem",
+  "src/mcp_zakupki/providers/eis_official/data/**",
+]
 
 [tool.hatch.build.targets.sdist]
 include = [
   "src/mcp_zakupki/**",
   "tests/**",
+  "docs/**",
+  "scripts/**",
+  "AGENTS.md",
   "README.md",
   "LICENSE",
   "CHANGELOG.md",
   "pyproject.toml",
+  "run.py",
   ".env.example",
 ]
 exclude = [
@@ -115,7 +124,11 @@ exclude = [
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+pythonpath = ["src"]
 addopts = "-v --strict-markers"
+markers = [
+    "integration: боевые тесты против живой ЕИС (нужен MCP_ZAKUPKI_RUN_INTEGRATION=1)",
+]
 
 [tool.coverage.run]
 source = ["src/mcp_zakupki"]

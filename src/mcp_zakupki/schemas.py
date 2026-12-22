@@ -56,6 +56,42 @@ class ProcedureType(str, Enum):  # noqa: UP042
     OTHER = "other"
 
 
+class ContractStatus(str, Enum):  # noqa: UP042
+    """Статус исполнения контракта (44-ФЗ) или договора закупки (223-ФЗ)."""
+
+    EXECUTION = "execution"
+    COMPLETED = "completed"
+    TERMINATED_TERMINATION = "terminated_termination"
+    TERMINATED_EXPIRY = "terminated_expiry"
+    CANCELLED = "cancelled"
+
+
+#: Порядок статусов в фильтрах ЕИС (`contractStageList_N` / `statuses_N`).
+CONTRACT_STATUS_ORDER: tuple[ContractStatus, ...] = (
+    ContractStatus.EXECUTION,
+    ContractStatus.COMPLETED,
+    ContractStatus.TERMINATED_TERMINATION,
+    ContractStatus.TERMINATED_EXPIRY,
+)
+
+#: Коды состояния контракта из схем ЕИС (`zfcs_contract.contractStageType`).
+CONTRACT_STAGE_CODES: dict[str, ContractStatus] = {
+    "E": ContractStatus.EXECUTION,
+    "EC": ContractStatus.COMPLETED,
+    "ET": ContractStatus.TERMINATED_TERMINATION,
+    "IN": ContractStatus.CANCELLED,
+}
+
+#: Коды состояния → текст (как показывает реестр ЕИС).
+CONTRACT_STATUS_TEXTS: dict[ContractStatus, str] = {
+    ContractStatus.EXECUTION: "Исполнение",
+    ContractStatus.COMPLETED: "Исполнение завершено",
+    ContractStatus.TERMINATED_TERMINATION: "Исполнение прекращено",
+    ContractStatus.TERMINATED_EXPIRY: "Исполнение прекращено",
+    ContractStatus.CANCELLED: "Аннулировано",
+}
+
+
 class FileType(str, Enum):  # noqa: UP042
     PDF = "pdf"
     DOC = "doc"
@@ -175,9 +211,70 @@ class Tender(BaseModel):
     applications_deadline_date: date | None = None
 
 
+class ContractCard(BaseModel):
+    """Карточка контракта (44-ФЗ) или договора закупки (223-ФЗ).
+
+    Реестры контрактов: 44-ФЗ — `zakupki.gov.ru/epz/contract/search/results.html`,
+    223-ФЗ — `zakupki.gov.ru/epz/contractfz223/search/results.html`.
+    """
+
+    model_config = _BaseConfig
+
+    reg_number: str
+    law_type: LawType
+    contract_number: str | None = None
+    subject: str = ""
+    customer: Customer
+    supplier: str | None = None
+    supplier_inn: str | None = None
+    price_rub: Decimal | None = None
+    currency: str = "RUB"
+    status: str = ""
+    signed_date: date | None = None
+    execution_period: str | None = None
+    published_date: date | None = None
+    updated_date: date | None = None
+    url_eis: str = ""
+    fetched_at: datetime
+    source_provider: str
+
+
+class DocumentCard(BaseModel):
+    """Карточка документа ЕИС — в терминах самой ЕИС.
+
+    Документ ЕИС лежит в подсистеме (ПРИЗ, РИ223, РГК, РД223) и имеет
+    тип из справочника `nsiDocumentTypes`. Карточка описывает извещение о
+    закупке, протокол, контракт или договор закупки единым набором полей,
+    поэтому агенту не нужно знать, из какого реестра взят документ.
+    """
+
+    model_config = _BaseConfig
+
+    subsystem: str  # ПРИЗ / РИ223 / РГК / РД223
+    document_type: str  # тип документа из nsiDocumentTypes
+    document_name: str = ""  # наименование типа документа по-русски
+    reg_number: str = ""
+    document_reg_number: str | None = None
+    law_type: LawType | None = None
+    title: str = ""  # наименование закупки или предмет контракта
+    contract_number: str | None = None
+    customer: Customer | None = None
+    supplier: str | None = None
+    supplier_inn: str | None = None
+    price_rub: Decimal | None = None
+    currency: str = "RUB"
+    status: str = ""
+    publish_date: date | None = None
+    signed_date: date | None = None
+    execution_period: str | None = None
+    updated_date: date | None = None
+    url_eis: str = ""
+    fetched_at: datetime
+    source_provider: str
+
+
 class SearchMeta(BaseModel):
     """Метаданные search-запроса (для отладки)."""
-
     model_config = _BaseConfig
 
     took_ms: int = 0
@@ -248,6 +345,33 @@ class OrgHistorySummary(BaseModel):
 
 
 # --- OKPD2 / KTRU lookup ----------------------------------------------------
+
+
+class DocumentSearchFilter(BaseModel):
+    """Нормализованная форма фильтров поиска документов ЕИС.
+
+    Поля названы терминами ЕИС: подсистема (`PRIZ`/`RI223`/`RGK`/`RD223`),
+    тип документа (`documentType`), реестровый номер, регион заказчика,
+    период размещения документа.
+    """
+
+    model_config = _BaseConfig
+
+    subsystem: str | None = None
+    document_type: str | None = None
+    law_type: list[LawType] = Field(default_factory=list)
+    reg_number: str | None = None
+    query: str | None = None
+    customer_inn: str | None = None
+    customer_ogrn: str | None = None
+    region: str | None = None
+    price_min_rub: PriceRub | None = None
+    price_max_rub: PriceRub | None = None
+    status: list[ContractStatus] = Field(default_factory=list)
+    publish_date_from: str | None = None
+    publish_date_to: str | None = None
+    limit: int = Field(default=20, ge=1, le=100)
+    page: int = Field(default=1, ge=1)
 
 
 class OkpdEntry(BaseModel):

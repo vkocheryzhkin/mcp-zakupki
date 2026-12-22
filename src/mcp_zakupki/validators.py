@@ -12,6 +12,7 @@ from datetime import UTC, date, datetime
 from typing import Final
 
 from .errors import ValidationError
+from .providers.base import KNOWN_PROVIDERS
 from .search_contract import validate_region_code as validate_region_code
 
 _RE_INN_LEGAL: Final[re.Pattern[str]] = re.compile(r"^\d{10}$")
@@ -20,6 +21,22 @@ _RE_OGRN_LEGAL: Final[re.Pattern[str]] = re.compile(r"^\d{13}$")
 _RE_OGRN_INDIVIDUAL: Final[re.Pattern[str]] = re.compile(r"^\d{15}$")
 _RE_REG_NUMBER: Final[re.Pattern[str]] = re.compile(r"[0-9]{11}|[0-9]{19,21}")
 _RE_OKPD2: Final[re.Pattern[str]] = re.compile(r"^\d{2}(\.\d{1,3}){0,5}$")
+
+
+def validate_provider(provider: str | None) -> str | None:
+    """Имя провайдера: `eis_public`, `eis_official`, `damia`, `gosplan`, `navodki`.
+
+    None — источник не задан, работает обычная цепочка с fallback.
+    """
+    norm = normalize_str(provider)
+    if norm is None:
+        return None
+    if norm not in KNOWN_PROVIDERS:
+        raise ValidationError(
+            f"Неизвестный провайдер {norm!r}. Допустимые: {', '.join(KNOWN_PROVIDERS)}.",
+            details={"field": "provider", "value": norm, "values": list(KNOWN_PROVIDERS)},
+        )
+    return norm
 
 
 def normalize_str(raw: str | None) -> str | None:

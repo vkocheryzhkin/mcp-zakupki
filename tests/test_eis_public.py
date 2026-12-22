@@ -64,6 +64,30 @@ RNP_HIT = """
 </div>
 """
 
+QUOTATION_HTML = """
+<div class="registry-entry__form">
+  <div class="registry-entry__header">
+    <div class="registry-entry__header-top__title">44-ФЗ Запрос котировок в электронной форме</div>
+    <div class="registry-entry__header-mid__number">
+      <a href="/epz/order/notice/zk20/view/common-info.html?regNumber=0139200000126016595">№ 0139200000126016595</a>
+    </div>
+    <div class="registry-entry__body-value">Оказание услуг по ремонту электроустановок</div>
+    <div class="registry-entry__body-block">
+      <div class="registry-entry__body-title">Объект закупки</div>
+      <div class="registry-entry__body-value">Оказание услуг по ремонту электроустановок</div>
+    </div>
+    <div class="registry-entry__body-block">
+      <div class="registry-entry__body-title">Организация, осуществляющая
+                                            размещение</div>
+      <div class="registry-entry__body-href">
+        <a href="/epz/organization/view/info.html?inn=9001002271&amp;ogrn=1024200002271">ОКГУ ЗАГС КУЗБАССА</a>
+      </div>
+    </div>
+    <div class="price-block">Начальная цена 1 200 000,00 ₽</div>
+  </div>
+</div>
+"""
+
 TENDER_XML = """<?xml version="1.0" encoding="UTF-8"?>
 <ns7:epNotificationEZK2020 xmlns:ns7="http://zakupki.gov.ru/oos/printform/1">
   <commonInfo>
@@ -100,6 +124,13 @@ class TestParsers:
 
     def test_org_html_empty(self) -> None:
         assert parse_org_html('<p class="noRecords">Поиск не дал результатов</p>', "0000000000") is None
+
+    def test_customer_from_placing_organization(self) -> None:
+        """В «Запросе котировок» заказчик подписан как организация размещения."""
+        tenders = parse_search_html(QUOTATION_HTML)
+        assert len(tenders) == 1
+        assert tenders[0].customer.short_name == "ОКГУ ЗАГС КУЗБАССА"
+        assert tenders[0].customer.inn == "9001002271"
 
     def test_rnp_clean(self) -> None:
         assert parse_rnp_status(RNP_EMPTY, "7707083893") == "clean"

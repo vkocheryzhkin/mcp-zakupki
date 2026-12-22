@@ -1,0 +1,134 @@
+{
+  "generated_at": "2026-12-21T18:51:29+00:00",
+  "fz44": {
+    "version": "17.0",
+    "iteration": 2,
+    "label": "17.0 итерация 2",
+    "source_dir": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2"
+  },
+  "fz223": {
+    "version": "16.3",
+    "label": "16.3",
+    "source_dir": "C:\\Work\\spbu\\223fz\\Интеграционные схемы 223-ФЗ 16.3"
+  },
+  "files": {
+    "fz44/BaseTypes.xsd": {
+      "sha256": "8e21a6aaa96c5b4b1a199ad4718186eada68e865b28fb86f9e8246292f6eacd0",
+      "size": 347036,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\BaseTypes.xsd"
+    },
+    "fz44/GetDocsWS/GetDocsMIS/getDocsMIS-ws-api.xsd": {
+      "sha256": "f1a19b44c65c1f84061bbfad00ca292e06705e3477038f6e05f682d4782df898",
+      "size": 131417,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\GetDocsWS\\GetDocsMIS\\getDocsMIS-ws-api.xsd"
+    },
+    "fz44/GetDocsWS/GetDocsMIS/WSDL/WebServiceGetDocsMis.wsdl": {
+      "sha256": "ceff9148a538d4475f8a4cc0293d77d7aaa350ffb5df41166e53c33881f4c947",
+      "size": 12851,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\GetDocsWS\\GetDocsMIS\\WSDL\\WebServiceGetDocsMis.wsdl"
+    },
+    "fz44/GetDocsWS/GetDocsIndividualPerson/getDocsIP-ws-api.xsd": {
+      "sha256": "215770e5bebffbbf8301f5c3d4e84c696bf7c778602c40756eba51bcbff449d2",
+      "size": 47892,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\GetDocsWS\\GetDocsIndividualPerson\\getDocsIP-ws-api.xsd"
+    },
+    "fz44/GetDocsWS/GetDocsIndividualPerson/WSDL/WebServiceGetDocsIP.wsdl": {
+      "sha256": "80c14a1356e1ec7aff9093ac0b75cc406c2c5d2cb83e1d80398a4df9c5e1eb1c",
+      "size": 6216,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\GetDocsWS\\GetDocsIndividualPerson\\WSDL\\WebServiceGetDocsIP.wsdl"
+    },
+    "fz223/Types.xsd": {
+      "sha256": "5737269f17857fc8dd646617e10d81f2de797b673f75812618ce1ae6c6442265",
+      "size": 309774,
+      "source": "C:\\Work\\spbu\\223fz\\Интеграционные схемы 223-ФЗ 16.3\\Types.xsd"
+    },
+    "fz223/purchase.xsd": {
+      "sha256": "c5ad9bec7a1d1ba393f818e48a6f066db0428ce939cf9f4066acfc23ac0f7411",
+      "size": 564851,
+      "source": "C:\\Work\\spbu\\223fz\\Интеграционные схемы 223-ФЗ 16.3\\purchase.xsd"
+    },
+    "fz223/contract.xsd": {
+      "sha256": "be7c42e0020936c67274a4ee3423446c5c99ba5c7da173470c4dac42cf9c18c4",
+      "size": 206087,
+      "source": "C:\\Work\\spbu\\223fz\\Интеграционные схемы 223-ФЗ 16.3\\contract.xsd"
+    },
+    "fz44/CommonTypes.xsd": {
+      "sha256": "38dd49d088b8a7ae98c295453dc7da57464008029f119da0c5baea53601303a4",
+      "size": 895317,
+      "vendored": false,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\CommonTypes.xsd"
+    },
+    "fz44/IntegrationTypes.xsd": {
+      "sha256": "e176b9c5f2cbb4fa4fa2e9b3cffa1585115abf2d66e5b30cfaf76bd6798a8d2a",
+      "size": 4686545,
+      "vendored": false,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\IntegrationTypes.xsd"
+    },
+    "fz44/IntegrationEPTypes.xsd": {
+      "sha256": "80a89181b81abf201808177614ae1fdc4e703f62771c0c91539ed405cb707feb",
+      "size": 1574088,
+      "vendored": false,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\IntegrationEPTypes.xsd"
+    },
+    "fz44/IntegrationCPTypes.xsd": {
+      "sha256": "c84e9663eae9c4513ef2785751e67bec9a5f6ec196a7d562661e2a2167e52567",
+      "size": 1125912,
+      "vendored": false,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\IntegrationCPTypes.xsd"
+    },
+    "fz44/IntegrationSMTypes.xsd": {
+      "sha256": "68e9951c8bcb28ad4de56d3e88af0669859b843f1a450a77fa836b82e5785cae",
+      "size": 74213,
+      "vendored": false,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\IntegrationSMTypes.xsd"
+    },
+    "fz44/IntegrationTPTypes.xsd": {
+      "sha256": "a11751d8d96357ce28978867d326c159339052e3d9a643465616030067ff28a4",
+      "size": 173692,
+      "vendored": false,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\IntegrationTPTypes.xsd"
+    },
+    "fz44/IntegrationKOTypes.xsd": {
+      "sha256": "184c62fd3dbd3d37fe1bf0d676732bf28276aca00a6ee5a6e7e4f518c9572bca",
+      "size": 135255,
+      "vendored": false,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\IntegrationKOTypes.xsd"
+    },
+    "fz44/IntegrationCETypes.xsd": {
+      "sha256": "65ef04baa18e5ed1bcf9e8d26db0232a5edd17022729aef4834b11f79530301b",
+      "size": 276465,
+      "vendored": false,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\IntegrationCETypes.xsd"
+    },
+    "fz44/IntegrationURTypes.xsd": {
+      "sha256": "fe783aae16c0a3a29e4883e88fc3a12269ea85c34a67c1d9e15f4a6fa1bf0a53",
+      "size": 40213,
+      "vendored": false,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\IntegrationURTypes.xsd"
+    },
+    "fz44/Integration615Types.xsd": {
+      "sha256": "275c7543077482a30203d5e76cf48130e4515778218569732c062dbbaf794e28",
+      "size": 305980,
+      "vendored": false,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\Integration615Types.xsd"
+    },
+    "fz44/fcsIntegration.xsd": {
+      "sha256": "ce48e5a30d13482ce343915cc0ddec9b3f14d6508cbc5cae8d68f9a640fd6677",
+      "size": 280725,
+      "vendored": false,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\fcsIntegration.xsd"
+    },
+    "fz44/fcsPrintForm.xsd": {
+      "sha256": "dbf933d7f5d8a78678c94bcfc8a9f1db284034a7f9f7f3fb2886d5418450fa11",
+      "size": 173073,
+      "vendored": false,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\fcsPrintForm.xsd"
+    },
+    "fz44/docs-ws-api.xsd": {
+      "sha256": "198c892f931b4feb69ae96b594cb4907067c812fec7163e39512128496da8efd",
+      "size": 52965,
+      "vendored": false,
+      "source": "C:\\Work\\spbu\\44fz\\Схемы 17.0 итерация 2\\docs-ws-api.xsd"
+    }
+  }
+}

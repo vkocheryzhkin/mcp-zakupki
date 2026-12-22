@@ -19,9 +19,13 @@ def _isolate_env(monkeypatch, tmp_path):
     monkeypatch.delenv("MCP_ZAKUPKI_GOSPLAN_KEY", raising=False)
     monkeypatch.delenv("MCP_ZAKUPKI_NAVODKI_KEY", raising=False)
     monkeypatch.delenv("MCP_ZAKUPKI_EIS_TOKEN", raising=False)
+    monkeypatch.delenv("MCP_ZAKUPKI_EIS_SENDER", raising=False)
     monkeypatch.delenv("MCP_ZAKUPKI_API_KEY", raising=False)
     monkeypatch.delenv("MCP_ZAKUPKI_PROVIDERS", raising=False)
     monkeypatch.setenv("MCP_ZAKUPKI_CACHE_DB", str(tmp_path / "test_cache.sqlite"))
+    # Файл `.env` репозитория не должен влиять на тесты: указываем путь,
+    # которого нет, — загрузчик `.env` его не найдёт и ничего не подставит.
+    monkeypatch.setenv("MCP_ZAKUPKI_ENV_FILE", str(tmp_path / "no-such.env"))
 
 
 @pytest_asyncio.fixture

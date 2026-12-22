@@ -29,15 +29,24 @@ from ..errors import (
     ParseError,
     ProviderUnavailableError,
     RateLimitedError,
+    ValidationError,
 )
-from .base import BaseProvider, ProviderCapability
+from .base import KNOWN_PROVIDERS, BaseProvider, ProviderCapability
 from .damia import DamiaProvider
+from .eis_official import EisOfficialProvider
 from .eis_public import EisPublicProvider
 from .gosplan import GosplanProvider
 from .navodki import NavodkiProvider
 
 if TYPE_CHECKING:
-    from ..schemas import OrgHistorySummary, SearchResult, Tender, TenderSearchFilter
+    from ..schemas import (
+        DocumentCard,
+        DocumentSearchFilter,
+        OrgHistorySummary,
+        SearchResult,
+        Tender,
+        TenderSearchFilter,
+    )
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +58,7 @@ _REMOVED_PROVIDERS = frozenset({"html_fallback"})
 
 _BUILTIN_BUILDERS: dict[str, Callable[[AppConfig], BaseProvider]] = {
     "eis_public": lambda cfg: EisPublicProvider(cfg),
+    "eis_official": lambda cfg: EisOfficialProvider(cfg),
     "damia": lambda cfg: DamiaProvider(cfg),
     "gosplan": lambda cfg: GosplanProvider(cfg),
     "navodki": lambda cfg: NavodkiProvider(cfg),
@@ -127,6 +137,7 @@ class ProviderResolver:
         ogrn: str | None,
         period_from: str | None,
         period_to: str | None,
+        provider_name: str | None = None,
     ) -> OrgHistorySummary:
         return await self._run(
             ProviderCapability.CUSTOMER_HISTORY,
@@ -134,6 +145,7 @@ class ProviderResolver:
             lambda p: p.get_customer_history(
                 inn=inn, ogrn=ogrn, period_from=period_from, period_to=period_to
             ),
+            provider_name=provider_name,
         )
 
     async def get_supplier_stats(
@@ -143,6 +155,7 @@ class ProviderResolver:
         ogrn: str | None,
         period_from: str | None,
         period_to: str | None,
+        provider_name: str | None = None,
     ) -> OrgHistorySummary:
         return await self._run(
             ProviderCapability.SUPPLIER_STATS,
@@ -150,6 +163,41 @@ class ProviderResolver:
             lambda p: p.get_supplier_stats(
                 inn=inn, ogrn=ogrn, period_from=period_from, period_to=period_to
             ),
+            provider_name=provider_name,
+        )
+
+    async def search_documents(
+        self,
+        filter_: DocumentSearchFilter,
+        *,
+        provider_name: str | None = None,
+    ) -> list[DocumentCard]:
+        """Документы ЕИС по подсистеме."""
+        return await self._run(
+            ProviderCapability.DOCUMENTS,
+            "search_documents",
+            lambda p: p.search_documents(filter_),
+            provider_name=provider_name,
+        )
+
+    async def get_document(
+        self,
+        reg_number: str,
+        *,
+        subsystem: str | None = None,
+        document_type: str | None = None,
+        provider_name: str | None = None,
+    ) -> DocumentCard:
+        """Карточка документа ЕИС по реестровому номеру."""
+        return await self._run(
+            ProviderCapability.DOCUMENTS,
+            "get_document",
+            lambda p: p.get_document(
+                reg_number,
+                subsystem=subsystem,
+                document_type=document_type,
+            ),
+            provider_name=provider_name,
         )
 
     # ---- internal ------------------------------------------------------
@@ -164,11 +212,15 @@ class ProviderResolver:
     ) -> T:
         attempted: list[dict[str, str]] = []
         last_exc: Exception | None = None
+        matched_name = False
+        matched_capability = False
         for provider in self._chain:
             if provider_name is not None and provider.name != provider_name:
                 continue
+            matched_name = True
             if not (provider.info.capabilities & capability):
                 continue
+            matched_capability = True
             if provider.info.requires_auth and not provider.is_configured:
                 attempted.append(
                     {"provider": provider.name, "reason": "not_configured"}
@@ -199,6 +251,26 @@ class ProviderResolver:
                 )
                 last_exc = exc
                 continue
+        if provider_name is not None and not matched_name:
+            raise ValidationError(
+                f"Провайдер {provider_name!r} не найден в цепочке "
+                f"{','.join(p.name for p in self._chain)}. "
+                "Добавьте его в MCP_ZAKUPKI_PROVIDERS или в --providers.",
+                details={
+                    "provider": provider_name,
+                    "chain": [p.name for p in self._chain],
+                    "known": list(KNOWN_PROVIDERS),
+                },
+            )
+        if provider_name is not None and not matched_capability:
+            raise ValidationError(
+                f"Провайдер {provider_name!r} не умеет операцию {op_name!r}.",
+                details={
+                    "provider": provider_name,
+                    "operation": op_name,
+                    "capability": capability.name,
+                },
+            )
         if isinstance(last_exc, ProviderUnavailableError) and last_exc.message_ru:
             raise ProviderUnavailableError(
                 last_exc.message_ru,

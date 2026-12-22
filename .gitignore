@@ -8,9 +8,9 @@ _assets/
 ROADMAP.md
 USER_ACTIONS.md
 ACTIVITY_LOG.md
-AGENTS.md
 project.json
 *.code-workspace
+# AGENTS.md публикуется: это база знаний для агентов по репозиторию.
 
 # === Cursor / IDE personal ===
 .cursor/skills/
@@ -26,6 +26,10 @@ project.json
 *.pem
 !src/mcp_zakupki/data/russian_trusted_ca.pem
 *.key
+*.cer
+*.crt
+*.pfx
+*.p12
 secrets/
 
 # === Data / runtime ===

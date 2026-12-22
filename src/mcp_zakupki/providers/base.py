@@ -26,7 +26,14 @@ from enum import Flag, auto
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from ..schemas import OrgHistorySummary, SearchResult, Tender, TenderSearchFilter
+    from ..schemas import (
+        DocumentCard,
+        DocumentSearchFilter,
+        OrgHistorySummary,
+        SearchResult,
+        Tender,
+        TenderSearchFilter,
+    )
 
 
 class ProviderCapability(Flag):
@@ -37,7 +44,18 @@ class ProviderCapability(Flag):
     TENDER_DETAILS = auto()
     CUSTOMER_HISTORY = auto()
     SUPPLIER_STATS = auto()
-    ALL = SEARCH | TENDER_DETAILS | CUSTOMER_HISTORY | SUPPLIER_STATS
+    DOCUMENTS = auto()
+    ALL = SEARCH | TENDER_DETAILS | CUSTOMER_HISTORY | SUPPLIER_STATS | DOCUMENTS
+
+
+#: Имена всех известных провайдеров (для проверки аргумента `provider`).
+KNOWN_PROVIDERS: tuple[str, ...] = (
+    "eis_public",
+    "eis_official",
+    "damia",
+    "gosplan",
+    "navodki",
+)
 
 
 @dataclass(frozen=True)
@@ -108,6 +126,31 @@ class BaseProvider(ABC):
     ) -> OrgHistorySummary:
         raise NotImplementedError(
             f"Провайдер {self.name!r} не поддерживает get_supplier_stats."
+        )
+
+    async def search_documents(
+        self,
+        filter_: DocumentSearchFilter,
+    ) -> list[DocumentCard]:
+        """Документы ЕИС по подсистеме (`PRIZ`/`RI223`/`RGK`/`RD223`).
+
+        Единая точка входа в терминах ЕИС: подсистема, тип документа,
+        реестровый номер, регион, период.
+        """
+        raise NotImplementedError(
+            f"Провайдер {self.name!r} не поддерживает search_documents."
+        )
+
+    async def get_document(
+        self,
+        reg_number: str,
+        *,
+        subsystem: str | None = None,
+        document_type: str | None = None,
+    ) -> DocumentCard:
+        """Карточка одного документа ЕИС по реестровому номеру."""
+        raise NotImplementedError(
+            f"Провайдер {self.name!r} не поддерживает get_document."
         )
 
     async def aclose(self) -> None:
